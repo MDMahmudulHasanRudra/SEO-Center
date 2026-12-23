@@ -1,0 +1,8 @@
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/keys
+**/.env
+api/src/Seo.Api/wwwroot
+docs

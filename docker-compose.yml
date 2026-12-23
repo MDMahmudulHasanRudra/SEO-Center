@@ -1,0 +1,45 @@
+name: seo
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    # Only this computer can open it. To share it, put an https proxy in front and set PUBLIC_URL.
+    ports: ["127.0.0.1:${APP_PORT:-8080}:8080"]
+    # Lets the app reach Ollama or LM Studio running on this computer (Linux needs the line; Docker Desktop has it).
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      ConnectionStrings__Db: Host=db;Database=seo;Username=seo;Password=${DB_PASSWORD:-seo_local_dev}
+      PublicUrl: ${PUBLIC_URL:-}
+      DataForSeo__ApiKey: ${DATAFORSEO_API_KEY:-}
+      OpenRouter__ApiKey: ${OPENROUTER_API_KEY:-}
+      OpenRouter__Model: ${OPENROUTER_MODEL:-}
+      OpenRouter__BaseUrl: ${OPENROUTER_BASE_URL:-}
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      GoogleMaps__ApiKey: ${GOOGLE_MAPS_API_KEY:-}
+      ContextDev__ApiKey: ${CONTEXT_API_KEY:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Port: ${SMTP_PORT:-}
+      Smtp__User: ${SMTP_USER:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+    volumes: ["seo_keys:/keys"]
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: seo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-seo_local_dev}
+      POSTGRES_DB: seo
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["seo_db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seo"]
+      interval: 3s
+      retries: 20
+volumes:
+  seo_db:
+  # Opens the saved Google and analytics logins. Back it up together with the database.
+  seo_keys:

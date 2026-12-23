@@ -1,0 +1,472 @@
+import { z } from "zod";
+import { PromptResearchStage } from "@/shared/ai-visibility";
+export declare const aiRunOutput: z.ZodObject<{
+    expected: z.ZodNumber;
+    completed: z.ZodNumber;
+    failed: z.ZodNumber;
+    pending: z.ZodNumber;
+    id: z.ZodString;
+    failureNotice: z.ZodNullable<z.ZodObject<{
+        title: z.ZodString;
+        detail: z.ZodString;
+    }, z.core.$loose>>;
+    status: z.ZodEnum<{
+        completed: "completed";
+        failed: "failed";
+        partial: "partial";
+        queued: "queued";
+        running: "running";
+    }>;
+    trigger: z.ZodEnum<{
+        baseline: "baseline";
+        manual: "manual";
+        scheduled: "scheduled";
+    }>;
+    createdAt: z.ZodString;
+    completedAt: z.ZodNullable<z.ZodString>;
+    pollAfterSeconds: z.ZodNumber;
+}, z.core.$loose>;
+export declare const aiTrackerOutput: z.ZodObject<{
+    configured: z.ZodBoolean;
+    providerConfigured: z.ZodBoolean;
+    tracker: z.ZodNullable<z.ZodObject<{
+        id: z.ZodString;
+        projectId: z.ZodString;
+        enabled: z.ZodBoolean;
+        locationCode: z.ZodNumber;
+        languageCode: z.ZodString;
+        scheduleInterval: z.ZodString;
+        nextCheckAt: z.ZodNullable<z.ZodString>;
+        lastSkipReason: z.ZodNullable<z.ZodString>;
+        createdAt: z.ZodString;
+    }, z.core.$loose>>;
+    topics: z.ZodArray<z.ZodString>;
+    prompts: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        text: z.ZodString;
+        topic: z.ZodString;
+        paused: z.ZodBoolean;
+        archived: z.ZodBoolean;
+        branded: z.ZodBoolean;
+        hasResults: z.ZodBoolean;
+    }, z.core.$loose>>;
+    brands: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        domain: z.ZodString;
+        own: z.ZodBoolean;
+    }, z.core.$loose>>;
+    engines: z.ZodArray<z.ZodEnum<{
+        chatgpt: "chatgpt";
+        claude: "claude";
+        gemini: "gemini";
+        google_ai_mode: "google_ai_mode";
+        google_ai_overview: "google_ai_overview";
+        perplexity: "perplexity";
+    }>>;
+    capabilities: z.ZodArray<z.ZodObject<{
+        engine: z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>;
+        label: z.ZodString;
+        unsupportedLocationCodes: z.ZodArray<z.ZodNumber>;
+        maxPromptLength: z.ZodNumber;
+        note: z.ZodString;
+        modelApi: z.ZodBoolean;
+    }, z.core.$loose>>;
+    recentRuns: z.ZodArray<z.ZodObject<{
+        expected: z.ZodNumber;
+        completed: z.ZodNumber;
+        failed: z.ZodNumber;
+        pending: z.ZodNumber;
+        id: z.ZodString;
+        failureNotice: z.ZodNullable<z.ZodObject<{
+            title: z.ZodString;
+            detail: z.ZodString;
+        }, z.core.$loose>>;
+        status: z.ZodEnum<{
+            completed: "completed";
+            failed: "failed";
+            partial: "partial";
+            queued: "queued";
+            running: "running";
+        }>;
+        trigger: z.ZodEnum<{
+            baseline: "baseline";
+            manual: "manual";
+            scheduled: "scheduled";
+        }>;
+        createdAt: z.ZodString;
+        completedAt: z.ZodNullable<z.ZodString>;
+        pollAfterSeconds: z.ZodNumber;
+    }, z.core.$loose>>;
+}, z.core.$loose>;
+export declare const aiCostOutput: z.ZodObject<{
+    promptCount: z.ZodNumber;
+    engineCount: z.ZodNumber;
+    observations: z.ZodNumber;
+    providerCostUsd: z.ZodNumber;
+    costUsd: z.ZodNumber;
+    costCredits: z.ZodNumber;
+    runNowCostUsd: z.ZodNumber;
+    baselineCostUsd: z.ZodNullable<z.ZodNumber>;
+    runNowCostCredits: z.ZodNumber;
+    scheduleInterval: z.ZodString;
+    checksPerMonth: z.ZodNumber;
+    monthlyCostUsd: z.ZodNumber;
+    currency: z.ZodLiteral<"USD">;
+    warnings: z.ZodArray<z.ZodString>;
+}, z.core.$loose>;
+export declare const aiResultsOutput: z.ZodObject<{
+    runId: z.ZodNullable<z.ZodString>;
+    run: z.ZodNullable<z.ZodObject<{
+        expected: z.ZodNumber;
+        completed: z.ZodNumber;
+        failed: z.ZodNumber;
+        pending: z.ZodNumber;
+        id: z.ZodString;
+        failureNotice: z.ZodNullable<z.ZodObject<{
+            title: z.ZodString;
+            detail: z.ZodString;
+        }, z.core.$loose>>;
+        status: z.ZodEnum<{
+            completed: "completed";
+            failed: "failed";
+            partial: "partial";
+            queued: "queued";
+            running: "running";
+        }>;
+        trigger: z.ZodEnum<{
+            baseline: "baseline";
+            manual: "manual";
+            scheduled: "scheduled";
+        }>;
+        createdAt: z.ZodString;
+        completedAt: z.ZodNullable<z.ZodString>;
+        pollAfterSeconds: z.ZodNumber;
+    }, z.core.$loose>>;
+    rows: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        runId: z.ZodString;
+        promptId: z.ZodString;
+        prompt: z.ZodString;
+        topic: z.ZodString;
+        branded: z.ZodBoolean;
+        engine: z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>;
+        status: z.ZodEnum<{
+            completed: "completed";
+            failed: "failed";
+            pending: "pending";
+        }>;
+        brands: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            domain: z.ZodString;
+            own: z.ZodBoolean;
+            mentioned: z.ZodBoolean;
+            cited: z.ZodBoolean;
+            firstMention: z.ZodNullable<z.ZodNumber>;
+        }, z.core.$loose>>;
+        answerStatus: z.ZodNullable<z.ZodEnum<{
+            answered: "answered";
+            no_answer: "no_answer";
+        }>>;
+        citationCount: z.ZodNumber;
+        collectedAt: z.ZodNullable<z.ZodString>;
+        error: z.ZodNullable<z.ZodString>;
+    }, z.core.$loose>>;
+    totalCount: z.ZodNumber;
+    nextCursor: z.ZodNullable<z.ZodString>;
+    summaries: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        domain: z.ZodString;
+        own: z.ZodBoolean;
+        answers: z.ZodNumber;
+        mentions: z.ZodNumber;
+        citations: z.ZodNumber;
+        positionTotal: z.ZodNumber;
+        positionCount: z.ZodNumber;
+    }, z.core.$loose>>;
+    coverage: z.ZodObject<{
+        expected: z.ZodNumber;
+        completed: z.ZodNumber;
+        failed: z.ZodNumber;
+        pending: z.ZodNumber;
+        noAnswer: z.ZodNumber;
+    }, z.core.$loose>;
+    appliedFilters: z.ZodObject<{
+        topic: z.ZodOptional<z.ZodString>;
+        engines: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>>>;
+        competitorGap: z.ZodBoolean;
+        branded: z.ZodString;
+    }, z.core.$loose>;
+    truncated: z.ZodBoolean;
+}, z.core.$loose>;
+export declare const aiAnswerOutput: z.ZodObject<{
+    observation: z.ZodObject<{
+        id: z.ZodString;
+        runId: z.ZodString;
+        promptId: z.ZodString;
+        prompt: z.ZodString;
+        topic: z.ZodString;
+        branded: z.ZodBoolean;
+        engine: z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>;
+        status: z.ZodEnum<{
+            completed: "completed";
+            failed: "failed";
+            pending: "pending";
+        }>;
+        brands: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            domain: z.ZodString;
+            own: z.ZodBoolean;
+            mentioned: z.ZodBoolean;
+            cited: z.ZodBoolean;
+            firstMention: z.ZodNullable<z.ZodNumber>;
+        }, z.core.$loose>>;
+        answerStatus: z.ZodNullable<z.ZodEnum<{
+            answered: "answered";
+            no_answer: "no_answer";
+        }>>;
+        citationCount: z.ZodNumber;
+        collectedAt: z.ZodNullable<z.ZodString>;
+        error: z.ZodNullable<z.ZodString>;
+    }, z.core.$loose>;
+    answerText: z.ZodNullable<z.ZodString>;
+    answerMarkdown: z.ZodNullable<z.ZodString>;
+    sources: z.ZodArray<z.ZodObject<{
+        url: z.ZodString;
+        domain: z.ZodString;
+        title: z.ZodNullable<z.ZodString>;
+        position: z.ZodNumber;
+    }, z.core.$loose>>;
+    mentions: z.ZodArray<z.ZodObject<{
+        domain: z.ZodString;
+        spans: z.ZodArray<z.ZodObject<{
+            start: z.ZodNumber;
+            end: z.ZodNumber;
+        }, z.core.$loose>>;
+    }, z.core.$loose>>;
+    requestedLocationCode: z.ZodNumber;
+    requestedLanguageCode: z.ZodString;
+    truncated: z.ZodBoolean;
+}, z.core.$loose>;
+export declare const aiSourcesOutput: z.ZodObject<{
+    runId: z.ZodNullable<z.ZodString>;
+    rows: z.ZodArray<z.ZodObject<{
+        key: z.ZodString;
+        url: z.ZodNullable<z.ZodString>;
+        domain: z.ZodString;
+        title: z.ZodNullable<z.ZodString>;
+        ownership: z.ZodEnum<{
+            competitor: "competitor";
+            other: "other";
+            own: "own";
+        }>;
+        answerCount: z.ZodNumber;
+        promptCount: z.ZodNumber;
+        promptIds: z.ZodArray<z.ZodString>;
+        engines: z.ZodArray<z.ZodObject<{
+            engine: z.ZodEnum<{
+                chatgpt: "chatgpt";
+                claude: "claude";
+                gemini: "gemini";
+                google_ai_mode: "google_ai_mode";
+                google_ai_overview: "google_ai_overview";
+                perplexity: "perplexity";
+            }>;
+            answerCount: z.ZodNumber;
+        }, z.core.$loose>>;
+        observationIds: z.ZodArray<z.ZodString>;
+        truncated: z.ZodBoolean;
+    }, z.core.$loose>>;
+    totalCount: z.ZodNumber;
+    nextCursor: z.ZodNullable<z.ZodString>;
+    coverage: z.ZodObject<{
+        expected: z.ZodNumber;
+        completed: z.ZodNumber;
+        failed: z.ZodNumber;
+        pending: z.ZodNumber;
+        noAnswer: z.ZodNumber;
+    }, z.core.$loose>;
+    appliedFilters: z.ZodObject<{
+        topic: z.ZodOptional<z.ZodString>;
+        engines: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>>>;
+        competitorGap: z.ZodBoolean;
+        branded: z.ZodString;
+        ownership: z.ZodEnum<{
+            all: "all";
+            competitor: "competitor";
+            other: "other";
+            own: "own";
+        }>;
+    }, z.core.$loose>;
+    groupBy: z.ZodEnum<{
+        domain: "domain";
+        url: "url";
+    }>;
+    truncated: z.ZodBoolean;
+}, z.core.$loose>;
+export declare const aiTrendOutput: z.ZodObject<{
+    days: z.ZodNumber;
+    comparison: z.ZodEnum<{
+        comparable: "comparable";
+        incomplete: "incomplete";
+        no_data: "no_data";
+        no_previous: "no_previous";
+        scope_changed: "scope_changed";
+    }>;
+    current: z.ZodObject<{
+        start: z.ZodString;
+        end: z.ZodString;
+        coverage: z.ZodObject<{
+            runs: z.ZodNumber;
+            expected: z.ZodNumber;
+            answered: z.ZodNumber;
+            noAnswer: z.ZodNumber;
+            failed: z.ZodNumber;
+        }, z.core.$loose>;
+    }, z.core.$loose>;
+    previous: z.ZodObject<{
+        start: z.ZodString;
+        end: z.ZodString;
+        coverage: z.ZodObject<{
+            runs: z.ZodNumber;
+            expected: z.ZodNumber;
+            answered: z.ZodNumber;
+            noAnswer: z.ZodNumber;
+            failed: z.ZodNumber;
+        }, z.core.$loose>;
+    }, z.core.$loose>;
+    mentions: z.ZodObject<{
+        current: z.ZodNullable<z.ZodNumber>;
+        previous: z.ZodNullable<z.ZodNumber>;
+        change: z.ZodNullable<z.ZodNumber>;
+        matchedCells: z.ZodNumber;
+        currentCells: z.ZodNumber;
+        previousCells: z.ZodNumber;
+    }, z.core.$loose>;
+    citations: z.ZodObject<{
+        current: z.ZodNullable<z.ZodNumber>;
+        previous: z.ZodNullable<z.ZodNumber>;
+        change: z.ZodNullable<z.ZodNumber>;
+        matchedCells: z.ZodNumber;
+        currentCells: z.ZodNumber;
+        previousCells: z.ZodNumber;
+    }, z.core.$loose>;
+    engines: z.ZodArray<z.ZodObject<{
+        engine: z.ZodEnum<{
+            chatgpt: "chatgpt";
+            claude: "claude";
+            gemini: "gemini";
+            google_ai_mode: "google_ai_mode";
+            google_ai_overview: "google_ai_overview";
+            perplexity: "perplexity";
+        }>;
+        mentions: z.ZodObject<{
+            current: z.ZodNullable<z.ZodNumber>;
+            previous: z.ZodNullable<z.ZodNumber>;
+            change: z.ZodNullable<z.ZodNumber>;
+            matchedCells: z.ZodNumber;
+            currentCells: z.ZodNumber;
+            previousCells: z.ZodNumber;
+        }, z.core.$loose>;
+        citations: z.ZodObject<{
+            current: z.ZodNullable<z.ZodNumber>;
+            previous: z.ZodNullable<z.ZodNumber>;
+            change: z.ZodNullable<z.ZodNumber>;
+            matchedCells: z.ZodNumber;
+            currentCells: z.ZodNumber;
+            previousCells: z.ZodNumber;
+        }, z.core.$loose>;
+    }, z.core.$loose>>;
+    runs: z.ZodArray<z.ZodObject<{
+        runId: z.ZodString;
+        createdAt: z.ZodString;
+        mentionRate: z.ZodNullable<z.ZodNumber>;
+        citationRate: z.ZodNullable<z.ZodNumber>;
+        coverage: z.ZodObject<{
+            runs: z.ZodNumber;
+            expected: z.ZodNumber;
+            answered: z.ZodNumber;
+            noAnswer: z.ZodNumber;
+            failed: z.ZodNumber;
+        }, z.core.$loose>;
+    }, z.core.$loose>>;
+}, z.core.$loose>;
+export declare const aiExportOutput: z.ZodObject<{
+    url: z.ZodString;
+    expiresAt: z.ZodString;
+    format: z.ZodEnum<{
+        csv: "csv";
+        json: "json";
+    }>;
+}, z.core.$loose>;
+export declare function aiToolOutput<T extends z.ZodType>(data: T): z.ZodObject<{
+    meta: z.ZodOptional<z.ZodObject<{
+        url: z.ZodOptional<z.ZodString>;
+        projectId: z.ZodOptional<z.ZodString>;
+        runId: z.ZodOptional<z.ZodString>;
+        creditsCharged: z.ZodOptional<z.ZodNumber>;
+        creditsRemaining: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$loose>>;
+    status: z.ZodEnum<{
+        error: "error";
+        success: "success";
+    }>;
+    data: z.ZodOptional<T>;
+    code: z.ZodOptional<z.ZodString>;
+    message: z.ZodOptional<z.ZodString>;
+    recovery: z.ZodOptional<z.ZodString>;
+    runId: z.ZodOptional<z.ZodString>;
+}, z.core.$loose>;
+export declare const aiPromptResearchOutput: z.ZodObject<{
+    running: z.ZodBoolean;
+    stage: z.ZodOptional<z.ZodEnum<typeof PromptResearchStage>>;
+    partial: z.ZodBoolean;
+    keyword: z.ZodString;
+    prompts: z.ZodArray<z.ZodObject<{
+        text: z.ZodString;
+        variants: z.ZodArray<z.ZodString>;
+        sources: z.ZodArray<z.ZodObject<{
+            domain: z.ZodString;
+            url: z.ZodString;
+            title: z.ZodNullable<z.ZodString>;
+            own: z.ZodBoolean;
+        }, z.core.$loose>>;
+        ownDomainCited: z.ZodBoolean;
+        brandMentioned: z.ZodBoolean;
+        tracked: z.ZodBoolean;
+    }, z.core.$loose>>;
+}, z.core.$loose>;

@@ -1,0 +1,26 @@
+{
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
+  "exclude": ["src/report-widgets/**/*", "src/serverFunctions/**/*"],
+  "compilerOptions": {
+    "strict": true,
+    "esModuleInterop": true,
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": ["vite/client", "node"],
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "noEmit": true,
+    "paths": {
+      "@/serverFunctions/*": ["./contracts/serverFunctions/*", "./src/serverFunctions/*"],
+      "@/server/*": ["./contracts/server/*"],
+      "@/db": ["./contracts/db"],
+      "@/db/*": ["./contracts/db/*"],
+      "@/middleware/*": ["./contracts/middleware/*"],
+      "@/*": ["./src/*", "./contracts/*"]
+    }
+  }
+}

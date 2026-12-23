@@ -1,0 +1,58 @@
+import { fn } from "@/api/fn";
+
+export type IntegrationStatus = "on" | "off" | "problem";
+
+export type IntegrationField = {
+  key: string;
+  label: string;
+  kind: "secret" | "text" | "select" | "file";
+  placeholder: string | null;
+  help: string | null;
+  required: boolean;
+  pattern: string | null;
+  patternHelp: string | null;
+  choices: { value: string; label: string }[] | null;
+  default: string | null;
+  isSet: boolean;
+  /** The saved text, or the last four characters of a secret. */
+  hint: string | null;
+};
+
+export type Integration = {
+  id: string;
+  name: string;
+  group: "start" | "google" | "ai" | "data" | "alerts" | "advanced";
+  summary: string;
+  unlocks: string[];
+  cost: "free" | "freeTier" | "paid";
+  costNote: string;
+  steps: { text: string; url: string | null; urlLabel: string | null }[];
+  recommended: boolean;
+  fields: IntegrationField[];
+  status: IntegrationStatus;
+  /** What the last test said. */
+  message: string | null;
+  /** The value comes from the server's .env file, not from this page. */
+  fromFile: boolean;
+  updatedAt: string | null;
+  checkedAt: string | null;
+  checks: { ok: boolean; message: string; at: string }[];
+};
+
+type TestResult = { ok: boolean; message: string; fix: string | null };
+
+export const listIntegrations = fn<
+  Record<string, never>,
+  { canManage: boolean; items: Integration[] }
+>("integrations/list");
+export const saveIntegration = fn<
+  { id: string; values: Record<string, string>; anyway?: boolean },
+  TestResult & { canSaveAnyway: boolean; item?: Integration }
+>("integrations/save");
+export const testIntegration = fn<
+  { id: string },
+  TestResult & { item: Integration }
+>("integrations/test");
+export const removeIntegration = fn<{ id: string }, Integration>(
+  "integrations/remove",
+);

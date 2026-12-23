@@ -1,0 +1,7 @@
+overrides:
+  "zod@4": "4.6.7"
+  dompurify: "^3.4.16"
+  postcss: "^8.5.23"
+allowBuilds:
+  esbuild: true
+  core-js: false
