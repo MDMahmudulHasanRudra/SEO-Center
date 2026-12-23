@@ -28,7 +28,7 @@ public record Technology(string Url, int Status, List<SiteTool> Tools);
 [Service(ServiceLifetime.Singleton)]
 public class DomainFacts(IHttpClientFactory http, PublicWeb web, Cache cache, IConfiguration config, ILogger<DomainFacts> log)
 {
-    public const string Agent = "SeoDesk/1.0";
+    public const string Agent = "SeoCenter/1.0";
     static readonly TimeSpan Day = TimeSpan.FromDays(1), Week = TimeSpan.FromDays(7);
 
     /// <summary>What a person should read when a source can't answer.</summary>

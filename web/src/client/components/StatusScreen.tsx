@@ -23,7 +23,7 @@ export function StatusScreen({
   footer,
   size = "md",
 }: {
-  /** Show the SEO Desk logo, for screens outside the app shell. */
+  /** Show the SEO Center logo, for screens outside the app shell. */
   logo?: boolean;
   title?: ReactNode;
   description?: ReactNode;

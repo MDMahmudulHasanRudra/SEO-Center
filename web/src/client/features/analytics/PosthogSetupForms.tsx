@@ -45,9 +45,9 @@ const credentialsSchema = (keyOnGateway: boolean) =>
 
 const PROBLEM_COPY: Record<AnalyticsSetupProblem, string> = {
   [AnalyticsSetupProblem.HostRejected]:
-    "SEO Desk can't reach that address. Use your instance's public https address.",
+    "SEO Center can't reach that address. Use your instance's public https address.",
   [AnalyticsSetupProblem.SelfHostedUnavailable]:
-    "This SEO Desk install can connect PostHog Cloud only.",
+    "This SEO Center install can connect PostHog Cloud only.",
   [AnalyticsSetupProblem.KeyRejected]:
     "PostHog rejected this key. Check that it can read projects and run queries.",
   [AnalyticsSetupProblem.PlanRequired]:

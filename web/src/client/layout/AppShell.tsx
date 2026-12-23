@@ -133,7 +133,7 @@ function MobileTopBar({ ready }: { ready: boolean }) {
         <SidebarSimpleIcon aria-hidden />
       </button>
       <Link to="/" className="ml-1 font-semibold text-foreground">
-        SEO Desk
+        SEO Center
       </Link>
       {ready && isMobile && (
         <div className="ml-auto">

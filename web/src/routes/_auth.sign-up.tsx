@@ -155,7 +155,7 @@ function SignUpPage() {
         const result = await authClient.signUp.email({
           ...(isHostedMode &&
             Object.keys(signupSource).length > 0 && { signupSource }),
-          name: email.split("@")[0] || "SEO Desk User",
+          name: email.split("@")[0] || "SEO Center User",
           email,
           password: value.password,
           callbackURL: verificationCallbackURL.toString(),

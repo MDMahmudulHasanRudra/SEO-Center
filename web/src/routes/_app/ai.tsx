@@ -77,7 +77,7 @@ function AiPage() {
           Settings
         </Link>
       }
-      description="The most powerful way to use SEO Desk is through the AI agent you already use. Set it up once, then ask it anything."
+      description="The most powerful way to use SEO Center is through the AI agent you already use. Set it up once, then ask it anything."
       nav={
         <NavSeg label="Agent setup sections">
           <Link
@@ -137,7 +137,7 @@ function AgentSetup() {
     <>
       <Section
         title="Connect your agent"
-        description="Paste the setup prompt into your agent to connect SEO Desk and install its SEO skills. It will guide you through any manual steps."
+        description="Paste the setup prompt into your agent to connect SEO Center and install its SEO skills. It will guide you through any manual steps."
         footer={<CoachTip />}
       >
         <div className="o-ws-agent-setup">
@@ -157,7 +157,7 @@ function AgentSetup() {
 
       <Section
         title="Update your skills"
-        description="Already connected? Paste the update prompt into your agent to get the latest SEO Desk skills while preserving your connection settings and personal edits."
+        description="Already connected? Paste the update prompt into your agent to get the latest SEO Center skills while preserving your connection settings and personal edits."
       >
         <div className="o-ws-agent-actions o-ws-agent-update">
           <CopyButton
@@ -248,7 +248,7 @@ const EVERY_APP_SKILLS_COMMAND = "";
 
 /**
  * Behind Every App the agent connects to the gateway's MCP address, which
- * covers every app on it; SEO Desk serves no MCP of its own here. The skills
+ * covers every app on it; SEO Center serves no MCP of its own here. The skills
  * install on their own.
  */
 function EveryAppAgentSetup() {
@@ -257,7 +257,7 @@ function EveryAppAgentSetup() {
     <>
       <Section
         title="Connect your agent to Every App"
-        description="Every App has one address for your agent, and it covers SEO Desk and your other apps. Connect it once."
+        description="Every App has one address for your agent, and it covers SEO Center and your other apps. Connect it once."
       >
         {gatewayUrl ? (
           <Row label="MCP server URL">
@@ -277,7 +277,7 @@ function EveryAppAgentSetup() {
 
       <Section
         title="Install the SEO skills"
-        description="Run this in a terminal to add SEO Desk's skills to your agent. They use SEO Desk through your Every App connection."
+        description="Run this in a terminal to add SEO Center's skills to your agent. They use SEO Center through your Every App connection."
         footer={<CoachTip />}
       >
         <Row label="Command">

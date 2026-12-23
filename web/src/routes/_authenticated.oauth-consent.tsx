@@ -161,14 +161,14 @@ function ConsentRequest({
         setError("Authorization response did not include a redirect URL.");
       }
     } catch {
-      setError("We couldn't reach SEO Desk. Please try again.");
+      setError("We couldn't reach SEO Center. Please try again.");
     }
     setPendingAction(null);
   }
 
   return (
     <AuthPageCard
-      title={`Allow ${request.clientName ?? "this app"} to access your SEO Desk account?`}
+      title={`Allow ${request.clientName ?? "this app"} to access your SEO Center account?`}
       footer={showPrompt ? <ConsentStarterPrompt /> : null}
     >
       <div className="flex items-center gap-3">

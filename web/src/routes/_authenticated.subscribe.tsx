@@ -305,8 +305,8 @@ function SubscribePage() {
               : isUpgradeFlow
                 ? "Upgrade your plan"
                 : firstName
-                  ? `Welcome to SEO Desk, ${firstName}!`
-                  : "Welcome to SEO Desk!"}
+                  ? `Welcome to SEO Center, ${firstName}!`
+                  : "Welcome to SEO Center!"}
           </h1>
           <p>
             SEO on your terms. All your SEO tools in one place at a fair price.

@@ -37,7 +37,7 @@ export function GoogleStep({
       <WizardFooter
         onBack={onBack}
         onSkip={onFinish}
-        skipLabel="Skip and open SEO Desk"
+        skipLabel="Skip and open SEO Center"
         continueAction={null}
       />
     </div>

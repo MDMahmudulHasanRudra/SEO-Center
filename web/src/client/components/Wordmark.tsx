@@ -7,7 +7,7 @@ export const WORDMARK_SRC = {
   white: wordmarkWhiteUrl,
 } as const;
 
-const WORDMARK_WIDTH = 888;
+const WORDMARK_WIDTH = 914;
 const WORDMARK_HEIGHT = 166;
 
 /**
@@ -31,13 +31,13 @@ export const wordmarkPreloadLinks = [
 ];
 
 /**
- * The SEO Desk wordmark in both shades, switched in CSS by `data-theme`.
+ * The SEO Center wordmark in both shades, switched in CSS by `data-theme`.
  * Rendering both keeps the other shade loaded so switching themes never flashes
  * the wrong one, and matches both preload links above.
  */
 export function Wordmark({
   className,
-  alt = "SEO Desk",
+  alt = "SEO Center",
 }: {
   className?: string;
   alt?: string;

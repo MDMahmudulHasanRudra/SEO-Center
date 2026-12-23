@@ -122,7 +122,7 @@ export function GscReEngagementModal({
               Connect Google Search Console
             </DialogTitle>
             <DialogDescription className="o-dialog-body">
-              Bring your real clicks, impressions, and rankings into SEO Desk and
+              Bring your real clicks, impressions, and rankings into SEO Center and
               query them from Claude or Codex over MCP. It is free.
             </DialogDescription>
           </div>

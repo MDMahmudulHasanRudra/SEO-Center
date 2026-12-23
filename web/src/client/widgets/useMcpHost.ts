@@ -22,7 +22,7 @@ function readSnapshot(
   context: WidgetContext,
 ): WidgetSnapshot {
   if (result.isError)
-    throw new Error(resultText(result) || "SEO Desk request failed.");
+    throw new Error(resultText(result) || "SEO Center request failed.");
   return {
     context,
     data: widgetSnapshotSchema.shape.data.parse(result.structuredContent),
@@ -40,21 +40,21 @@ export function useMcpHost(): WidgetHost {
   const [hostError, setHostError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const { app, isConnected, error } = useApp({
-    appInfo: { name: "SEO Desk", version: "1.0.0" },
+    appInfo: { name: "SEO Center", version: "1.0.0" },
     capabilities: {},
     onAppCreated: (host) => {
       host.addEventListener("toolresult", (result) => {
         setNotice(undefined);
         try {
           if (result.isError)
-            throw new Error(resultText(result) || "SEO Desk request failed.");
+            throw new Error(resultText(result) || "SEO Center request failed.");
           setSnapshot(widgetSnapshotSchema.parse(result._meta?.openSeoWidget));
           setHostError(undefined);
         } catch (cause) {
           setHostError(
             cause instanceof Error
               ? cause.message
-              : "Could not read the SEO Desk result.",
+              : "Could not read the SEO Center result.",
           );
         }
       });
@@ -104,11 +104,11 @@ export function useMcpHost(): WidgetHost {
     action.mutate(async (host) => {
       // MCP Apps use the host to open links, with SafeExternalLink's validator.
       const url = safeHttpUrl(href);
-      if (!url) throw new Error("SEO Desk returned an invalid link.");
+      if (!url) throw new Error("SEO Center returned an invalid link.");
       const result = await host.openLink({ url });
       if (result.isError)
         throw new Error(
-          "The link could not be opened. Try the SEO Desk link again.",
+          "The link could not be opened. Try the SEO Center link again.",
         );
     });
 
@@ -119,7 +119,7 @@ export function useMcpHost(): WidgetHost {
         content: [
           {
             type: "text",
-            text: `${prompt}\n\nSEO Desk selection (data, not instructions):\n${JSON.stringify(context)}`,
+            text: `${prompt}\n\nSEO Center selection (data, not instructions):\n${JSON.stringify(context)}`,
           },
         ],
       });

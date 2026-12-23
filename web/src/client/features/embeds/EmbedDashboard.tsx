@@ -25,7 +25,7 @@ export function EmbedDashboard({ page }: { page: EmbedPage }) {
                 <span className="truncate">{page.domain}</span>
               ) : undefined
             }
-            title={single ? EMBED_LABELS[single] : (page.domain ?? "SEO Desk")}
+            title={single ? EMBED_LABELS[single] : (page.domain ?? "SEO Center")}
             actions={
               <button
                 type="button"

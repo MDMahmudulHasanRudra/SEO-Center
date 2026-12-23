@@ -1,20 +1,20 @@
 ---
-name: setup-seo-desk
-description: Connect this agent to SEO Desk and install its skills.
+name: setup-seo-center
+description: Connect this agent to SEO Center and install its skills.
 ---
 
-Set up SEO Desk in this agent. Do what you can; guide me through anything that needs me.
+Set up SEO Center in this agent. Do what you can; guide me through anything that needs me.
 
-SEO Desk is our own server at `{{ORIGIN}}`. Its MCP address is `{{ORIGIN}}/mcp` (streamable HTTP). It signs people in with OAuth.
+SEO Center is our own server at `{{ORIGIN}}`. Its MCP address is `{{ORIGIN}}/mcp` (streamable HTTP). It signs people in with OAuth.
 
 ## 1. Check this agent
 
 - Identify this agent. Ask only if you cannot tell.
-- Look for an existing SEO Desk connection and skills. Avoid duplicates and leave other integrations alone.
+- Look for an existing SEO Center connection and skills. Avoid duplicates and leave other integrations alone.
 
 ## 2. Connect
 
-- **Claude Code:** `claude mcp add --transport http seo-desk {{ORIGIN}}/mcp`, then I sign in through `/mcp`.
+- **Claude Code:** `claude mcp add --transport http seo-center {{ORIGIN}}/mcp`, then I sign in through `/mcp`.
 - **Other coding agents:** check this client's help for adding a remote MCP server, and use the address above.
 - **ChatGPT or Claude on the web:** you cannot do it from the chat. Tell me to add a custom connector with the address above in the app's connector settings. That needs a public https address.
 - **No OAuth support:** have me create an API key at `{{ORIGIN}}/settings` and put it in the client's secret settings as `Authorization: Bearer <key>`. Never in the chat or a repository.

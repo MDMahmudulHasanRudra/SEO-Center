@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const GOAL_INTRO = "How can SEO Desk help me reach my SEO goal?";
+export const GOAL_INTRO = "How can SEO Center help me reach my SEO goal?";
 export const CHAT_PAGE_SIZE = 20;
 
 export enum StarterSkill {

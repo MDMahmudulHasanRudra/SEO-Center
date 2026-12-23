@@ -18,7 +18,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   AUTH_CONFIG_MISSING:
     "This isn't connected yet. Open Integrations to connect it.",
   PAYMENT_REQUIRED:
-    "An active hosted subscription is required before you can use SEO Desk.",
+    "An active hosted subscription is required before you can use SEO Center.",
   INSUFFICIENT_CREDITS:
     "You don't have enough credits for this. Upgrade your plan or buy more credits to keep going.",
   PAYMENT_METHOD_REQUIRED:

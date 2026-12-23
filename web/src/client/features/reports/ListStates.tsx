@@ -65,7 +65,7 @@ export function ReportsStart({ projectId }: { projectId: string }) {
         </div>
         <p className="o-rp-lede">
           Claude Code, Codex and ChatGPT can write reports here too, once they
-          are connected to SEO Desk.
+          are connected to SEO Center.
         </p>
         <div className="o-rp-actions">
           <Link className="o-btn o-btn-secondary o-sm" to="/ai">

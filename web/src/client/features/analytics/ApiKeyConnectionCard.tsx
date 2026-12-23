@@ -231,7 +231,7 @@ export function ApiKeyConnectionCard({
         ) : null
       }
     >
-      SEO Desk stops reading {name} for this project.
+      SEO Center stops reading {name} for this project.
     </ConfirmAction>
   ) : null;
 

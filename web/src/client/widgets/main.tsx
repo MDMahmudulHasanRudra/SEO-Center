@@ -46,7 +46,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
       {!snapshot && !host.error ? (
         <div role="status" aria-busy="true" className="space-y-3">
           <span className="text-sm text-muted-foreground">
-            Loading SEO Desk results…
+            Loading SEO Center results…
           </span>
           <Skeleton className="h-10" />
           <Skeleton className="h-24" />
@@ -58,7 +58,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
       ) : snapshot ? (
         <p role="alert">
           {host.conversation
-            ? "Could not read these results. Ask your assistant to run the SEO Desk tool again."
+            ? "Could not read these results. Ask your assistant to run the SEO Center tool again."
             : "Could not read these results. Refresh to try again."}
         </p>
       ) : null}
@@ -79,14 +79,14 @@ function McpWidget() {
   return (
     <main className="space-y-4 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <span className="font-medium">SEO Desk</span>
+        <span className="font-medium">SEO Center</span>
         {appUrl && (
           <Button
             variant="ghost"
             disabled={!host.isConnected || host.busy}
             onClick={() => host.open(appUrl)}
           >
-            Open in SEO Desk
+            Open in SEO Center
             <ArrowSquareOutIcon />
           </Button>
         )}

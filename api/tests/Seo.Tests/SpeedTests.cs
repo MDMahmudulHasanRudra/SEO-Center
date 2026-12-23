@@ -87,7 +87,7 @@ public class SpeedTests(App app) : IClassFixture<App>
             if (url.Contains("broken")) return Refuse(HttpStatusCode.InternalServerError, "Lighthouse returned error: FAILED_DOCUMENT_REQUEST.", "lighthouseError");
             return Lighthouse("http://127.0.0.1/");
         };
-        object save = new { id = "google-api", values = new Dictionary<string, string> { ["Google:ApiKey"] = "AIzaTestTestTestTestTestTestTestTest123" } };
+        object save = new { id = "google-api", values = new Dictionary<string, string> { ["Google:ApiKey"] = "not-a-real-key-only-for-this-test" } };
         var refused = await app.Call("integrations/save", save);
         Assert.False((bool)refused["ok"]!);
         Assert.Contains("pagespeedonline", (string)refused["fix"]!);

@@ -84,7 +84,7 @@ function StripeProjectsLoginPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Sign in to SEO Desk"
+        title="Sign in to SEO Center"
         helperText={`You opened this from Stripe Projects. You'll be signed in as ${account.email}.`}
       >
         <Btn

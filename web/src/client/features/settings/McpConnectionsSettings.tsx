@@ -91,7 +91,7 @@ export function McpConnectionsSettings() {
     <Section
       title="Connected agents"
       count={connectionsQuery.data?.length || undefined}
-      description="AI clients signed in to SEO Desk with OAuth."
+      description="AI clients signed in to SEO Center with OAuth."
       flush
     >
       {connectionsQuery.isPending ? (
@@ -141,7 +141,7 @@ export function McpConnectionsSettings() {
           onConfirm={() => disconnectMutation.mutate(disconnecting)}
         >
           {disconnecting.kind === "oauth"
-            ? "It will have to sign in to SEO Desk again."
+            ? "It will have to sign in to SEO Center again."
             : "Stripe can't create new keys, and the keys it created stop working. Run stripe projects add openseo/api to connect again."}
         </ConfirmAction>
       ) : null}

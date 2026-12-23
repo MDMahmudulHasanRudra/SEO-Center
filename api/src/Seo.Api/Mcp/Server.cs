@@ -34,7 +34,7 @@ public static partial class McpServer
         services.AddTools();
         services.AddScoped<OAuth>();
         services.AddHttpContextAccessor();
-        services.AddMcpServer(o => { o.ServerInfo = new() { Name = "seo", Title = "SEO", Version = "1.0.0" }; o.ServerInstructions = Instructions; })
+        services.AddMcpServer(o => { o.ServerInfo = new() { Name = "seo", Title = "SEO Center", Version = "1.0.0" }; o.ServerInstructions = Instructions; })
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithListToolsHandler((request, _) => { var widgets = ShowsWidgets(request.Params?.Meta); return ValueTask.FromResult(new ListToolsResult { Tools = [.. ToolHost.Tools.Where(t => widgets || !IsWidgetTool(t.Tool.Name)).Select(t => t.Tool)] }); })
             .WithCallToolHandler(async (request, stop) =>

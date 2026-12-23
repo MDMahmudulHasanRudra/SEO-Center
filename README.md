@@ -1,4 +1,4 @@
-# SEO Desk
+# SEO Center
 
 Our own SEO workspace: keywords, rank tracking, site audits, backlinks, domains, Search Console, Google Analytics, AI visibility, local SEO, reports, an AI agent and an MCP server.
 
@@ -78,4 +78,4 @@ dotnet test api/tests/Seo.Tests
 | `api/src/Seo.Api/Providers` | Outside services |
 | `api/src/Seo.Api/Mcp` | Tools for AI agents, at `/mcp` |
 
-To change the name, replace `SEO Desk` in `web/src`, and the pictures in `web/src/client/assets` and `web/src/public`.
+To change the name, replace `SEO Center` in `web/src`, and the pictures in `web/src/client/assets` and `web/src/public`.

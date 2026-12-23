@@ -25,7 +25,7 @@ export const AUDIT_ISSUE_TYPES = {
     explanation:
       "The site returned a bot challenge or access denial (e.g. a Cloudflare challenge or a 403) instead of the page. We report this honestly rather than pretending the page is broken — but it means this page could not be audited, and other crawlers like search engines may face similar friction.",
     howToFix:
-      'If you own this site, allowlist the "SeoAudit" user agent in your WAF/bot-protection settings (on Cloudflare: a WAF custom rule that skips bot protection when the user agent contains "SeoAudit"; on some free tiers you may need to relax bot protection). Then re-run the audit. On Shopify, use Crawler access instead (Online Store → Preferences → Crawler access) and paste the signature into SEO Desk under Settings → Crawler access. How to allow and verify the crawler: /help/setup#crawler',
+      'If you own this site, allowlist the "SeoAudit" user agent in your WAF/bot-protection settings (on Cloudflare: a WAF custom rule that skips bot protection when the user agent contains "SeoAudit"; on some free tiers you may need to relax bot protection). Then re-run the audit. On Shopify, use Crawler access instead (Online Store → Preferences → Crawler access) and paste the signature into SEO Center under Settings → Crawler access. How to allow and verify the crawler: /help/setup#crawler',
   },
   "javascript-rendering-suspected": {
     severity: "warning",

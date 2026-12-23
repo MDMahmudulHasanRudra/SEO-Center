@@ -107,7 +107,7 @@ public static class AuthEndpoints
 
         // There is no email transport in this edition: an administrator resets passwords from the command line.
         foreach (var path in new[] { "/request-password-reset", "/reset-password", "/send-verification-email", "/sign-in/social", "/sign-in/oauth2" })
-            auth.MapPost(path, IResult () => throw Bad("SEO Desk can't send reset links by email yet. Ask the person who installed it to reset your password.", "EMAIL_NOT_CONFIGURED"));
+            auth.MapPost(path, IResult () => throw Bad("SEO Center can't send reset links by email yet. Ask the person who installed it to reset your password.", "EMAIL_NOT_CONFIGURED"));
 
         MapOrganization(auth);
         MapApiKeys(auth);

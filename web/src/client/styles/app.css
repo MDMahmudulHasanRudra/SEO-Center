@@ -301,12 +301,12 @@ html[data-theme="openseo-dark"] {
   --trend-tooltip-shadow: oklch(0% 0 0 / 0.35);
 }
 
-/* OpenSEO wordmark: both shades sit in the DOM and switch purely on
+/* SEO Center wordmark: both shades sit in the DOM and switch purely on
    data-theme (set in <head> before paint), so toggling themes never flashes. */
 .o-wordmark {
   display: inline-block;
   flex-shrink: 0;
-  aspect-ratio: 888 / 166;
+  aspect-ratio: 914 / 166;
   line-height: 0;
 }
 .o-wordmark > img {

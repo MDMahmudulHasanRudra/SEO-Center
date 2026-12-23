@@ -48,7 +48,7 @@ function SetupPage() {
       >
         <li>
           This normally works by itself. If the option is greyed out, ask the
-          person who installed SEO Desk.
+          person who installed SEO Center.
         </li>
       </Guide>
       <Guide
@@ -64,11 +64,11 @@ function SetupPage() {
       </Guide>
       <Guide
         id="public"
-        title="Using SEO Desk from outside your network"
+        title="Using SEO Center from outside your network"
         about="Needed for ChatGPT, Claude on the web and links you share with others."
       >
         <li>
-          Ask the person who installed SEO Desk to give it a public address that
+          Ask the person who installed SEO Center to give it a public address that
           starts with https. Links then use the address you open it at.
         </li>
       </Guide>

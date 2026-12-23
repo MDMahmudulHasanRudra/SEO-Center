@@ -165,7 +165,7 @@ function ChatGptLogo() {
   );
 }
 
-/** The SEO Desk mark and name, the same on every page outside the app. */
+/** The SEO Center mark and name, the same on every page outside the app. */
 export function BrandLockup() {
   return (
     <div className="o-brand">

@@ -55,9 +55,9 @@ const setupSchema = (keyOnGateway: boolean) =>
 
 const PROBLEM_COPY: Record<AnalyticsSetupProblem, string> = {
   [AnalyticsSetupProblem.HostRejected]:
-    "SEO Desk can't reach that address. Use your instance's public https address.",
+    "SEO Center can't reach that address. Use your instance's public https address.",
   [AnalyticsSetupProblem.SelfHostedUnavailable]:
-    "This SEO Desk install can connect Plausible Cloud only.",
+    "This SEO Center install can connect Plausible Cloud only.",
   // Plausible answers the same way for a wrong key and a site it can't read.
   [AnalyticsSetupProblem.KeyRejected]:
     "Plausible rejected this key for that site. Check the domain matches the site in Plausible and the key is a Stats API key.",

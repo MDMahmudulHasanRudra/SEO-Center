@@ -14,7 +14,7 @@ public class Ntfy(AlertWeb web, IConfiguration config) : IIntegration, IChannel
             new("Press Connect with the box empty: a secret topic name is made for you. (Or type your own long one.)"),
             new("In the app press + and type the same topic name."),
         ],
-        [new("Ntfy:Topic", "Topic name", "text", "seodesk-…", "Treat it like a password.", false, @"^[A-Za-z0-9_-]{12,64}$", "Use 12 to 64 letters, digits, - or _.")]);
+        [new("Ntfy:Topic", "Topic name", "text", "seocenter-…", "Treat it like a password.", false, @"^[A-Za-z0-9_-]{12,64}$", "Use 12 to 64 letters, digits, - or _.")]);
 
     public string Channel => "ntfy";
     public string Label => "ntfy";
@@ -22,7 +22,7 @@ public class Ntfy(AlertWeb web, IConfiguration config) : IIntegration, IChannel
 
     public async Task<Check> Test(Values values, CancellationToken stop)
     {
-        var topic = values["Ntfy:Topic"] ?? "seodesk-" + RandomNumberGenerator.GetString("abcdefghijkmnpqrstuvwxyz23456789", 20);
+        var topic = values["Ntfy:Topic"] ?? "seocenter-" + RandomNumberGenerator.GetString("abcdefghijkmnpqrstuvwxyz23456789", 20);
         // Reads the topic; sends nothing.
         using var response = await web.Get($"https://ntfy.sh/{Uri.EscapeDataString(topic)}/json?poll=1", stop);
         var message = $"In the ntfy app, subscribe to: {topic}";

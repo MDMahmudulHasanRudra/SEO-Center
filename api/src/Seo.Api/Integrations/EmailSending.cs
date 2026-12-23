@@ -18,7 +18,7 @@ public class EmailSending(Mailer mail) : IIntegration, IChannel
         "Free with Gmail (about 500 a day), Brevo (300 a day) or SMTP2GO (1,000 a month).",
         [
             new("Gmail: turn on 2-Step Verification for your Google account.", "https://myaccount.google.com/security", "Open Google security"),
-            new("Gmail: create an app password called \"SEO Desk\" and copy its 16 letters. Your normal password will not work.", "https://support.google.com/accounts/answer/185833", "How app passwords work"),
+            new("Gmail: create an app password called \"SEO Center\" and copy its 16 letters. Your normal password will not work.", "https://support.google.com/accounts/answer/185833", "How app passwords work"),
             new("Brevo instead: add your address under Senders, then SMTP & API, SMTP, and generate an SMTP key.", "https://app.brevo.com/settings/keys/smtp", "Open Brevo"),
             new("SMTP2GO instead: verify your sender, then create an SMTP user.", "https://app.smtp2go.com/", "Open SMTP2GO"),
         ],
@@ -40,7 +40,7 @@ public class EmailSending(Mailer mail) : IIntegration, IChannel
     public async Task Send(Alert alert, string? email, CancellationToken stop)
     {
         static string Html(string s) => WebUtility.HtmlEncode(s).Replace("\n", "<br>");
-        var link = alert.Url is null ? "" : $"<p><a href=\"{WebUtility.HtmlEncode(alert.Url)}\">Open in SEO Desk</a></p>";
+        var link = alert.Url is null ? "" : $"<p><a href=\"{WebUtility.HtmlEncode(alert.Url)}\">Open in SEO Center</a></p>";
         try { await mail.Send(email!, alert.Title.ReplaceLineEndings(" "), $"<p>{Html(alert.Text)}</p>{link}", stop); }
         catch (System.Net.Mail.SmtpException e) { throw new ChannelError($"The mail server refused the message ({e.StatusCode})."); }
     }
@@ -92,14 +92,14 @@ public class EmailSending(Mailer mail) : IIntegration, IChannel
             return answer;
         }
         if (!(await Say(null)).StartsWith("220")) return "The server did not greet us like a mail server.";
-        await Say("EHLO seo-desk");
+        await Say("EHLO seo-center");
         if (tls)
         {
             if (!(await Say("STARTTLS")).StartsWith("220")) return "The server does not offer an encrypted connection on this port.";
             var secure = new SslStream(stream);
             await secure.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = host }, stop);
             (stream, reader) = (secure, new StreamReader(secure, Encoding.ASCII));
-            await Say("EHLO seo-desk");
+            await Say("EHLO seo-center");
         }
         if (user is not null)
         {

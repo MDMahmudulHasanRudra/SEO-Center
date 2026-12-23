@@ -14,7 +14,7 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
       projectId={projectId}
       icons={ONE_CLICK_INSTALLS.map(({ Icon }) => Icon)}
       title="Ask ChatGPT or Claude about your website"
-      description="Optional: add SEO Desk to the chat assistant you already use."
+      description="Optional: add SEO Center to the chat assistant you already use."
     >
       {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
         <a
@@ -38,7 +38,7 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
   );
 }
 
-// For people whose agent is connected but hasn't used SEO Desk yet: opens a new
+// For people whose agent is connected but hasn't used SEO Center yet: opens a new
 // chat in the app they connected, with a first prompt filled in.
 export function DashboardAgentPromptCard({
   projectId,
@@ -60,7 +60,7 @@ export function DashboardAgentPromptCard({
     ({ agent }) =>
       grants.length === 0 || grants.some((grant) => grant.webChat === agent),
   );
-  const prompt = `Use SEO Desk to audit ${domain ?? "my website"} and tell me the 3 most important next steps.`;
+  const prompt = `Use SEO Center to audit ${domain ?? "my website"} and tell me the 3 most important next steps.`;
 
   return (
     <AgentCard

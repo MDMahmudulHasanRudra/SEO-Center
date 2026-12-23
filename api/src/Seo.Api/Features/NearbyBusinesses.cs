@@ -19,7 +19,7 @@ public record NearbyFound(List<NearbyBusiness> Businesses);
 /// </summary>
 public class NearbyBusinesses(IHttpClientFactory http, IConfiguration config, Cache cache)
 {
-    public const string Agent = "SeoDesk/1.0";
+    public const string Agent = "SeoCenter/1.0";
     public static readonly Dictionary<string, string> Types = new()
     {
         ["restaurant"] = "amenity=restaurant", ["cafe"] = "amenity=cafe", ["fast_food"] = "amenity=fast_food", ["bar"] = "amenity~^(bar|pub)$", ["bakery"] = "shop=bakery",

@@ -8,7 +8,7 @@ import type { DashboardActivation } from "@/server/features/dashboard/services/D
 const ALERT_SERVICES = ["email", "telegram", "discord", "slack", "ntfy"];
 
 /**
- * The few things that make SEO Desk useful, ticked off from what is really
+ * The few things that make SEO Center useful, ticked off from what is really
  * set up. It leaves once all are done, or when dismissed.
  */
 export function GettingStarted({

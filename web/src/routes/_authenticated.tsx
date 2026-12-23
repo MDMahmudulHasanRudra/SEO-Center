@@ -40,7 +40,7 @@ function AuthenticatedShellLayout() {
           helperText="This page isn't available right now."
         >
           <Link to="/" className={cn(btnClass("secondary", "lg"), "w-full")}>
-            Back to SEO Desk
+            Back to SEO Center
           </Link>
         </AuthPageCard>
       </AuthPageShell>

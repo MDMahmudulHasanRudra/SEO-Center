@@ -84,7 +84,7 @@ export function WrappedSlide({
               key={option}
               className="wr-wordmark"
               src={WORDMARK_SRC[option]}
-              alt={option === shade ? "SEO Desk" : ""}
+              alt={option === shade ? "SEO Center" : ""}
               hidden={option !== shade}
             />
           ))}
@@ -291,7 +291,7 @@ function SlideBody({
       return (
         <>
           <p className="wr-big">{fmtInt(activityTotal(activity))}</p>
-          <p className="wr-label">actions you took in SEO Desk</p>
+          <p className="wr-label">actions you took in SEO Center</p>
           <figure className="wr-figure">
             <ActivityCalendar
               days={activity.days}

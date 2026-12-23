@@ -18,7 +18,7 @@ export const crawlerCredentialsQueryKey = ["crawler-credentials"];
 export const saveCrawlerCredentialMutationKey = ["save-crawler-credential"];
 
 export function CrawlerAccessSetupHint() {
-  return <>Ask the person who installed SEO Desk to turn this on.</>;
+  return <>Ask the person who installed SEO Center to turn this on.</>;
 }
 
 /** Whether to show the setup hint, once the server has said. */
@@ -130,7 +130,7 @@ export function CrawlerAccessForm({
               label="Signature"
               secret
               placeholder="sig1=:...:"
-              hint="Shopify also shows a Signature-Agent value. You don't need to paste it: SEO Desk sends it with every request."
+              hint="Shopify also shows a Signature-Agent value. You don't need to paste it: SEO Center sends it with every request."
             />
           )}
         </form.AppField>

@@ -114,7 +114,7 @@ public class AlertsTests(AlertApp app) : IClassFixture<AlertApp>
         Assert.True((bool)(await Save("discord", new Dictionary<string, string> { ["Discord:WebhookUrl"] = "https://discord.com/api/webhooks/1/abc" }))["ok"]!);
         Assert.True((bool)(await Save("slack", new Dictionary<string, string> { ["Slack:WebhookUrl"] = "https://hooks.slack.com/services/T0/B0/xyz" }))["ok"]!);
         var ntfy = await Save("ntfy", new Dictionary<string, string>());
-        Assert.Contains("seodesk-", (string)ntfy["message"]!);
+        Assert.Contains("seocenter-", (string)ntfy["message"]!);
         Assert.Empty(Posted(""));
 
         // Email signs in without sending, and refuses a password the server does not take.

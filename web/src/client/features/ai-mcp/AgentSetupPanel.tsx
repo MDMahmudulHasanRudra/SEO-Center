@@ -11,7 +11,7 @@ import { captureClientEvent } from "@/client/lib/posthog";
 export const AGENT_SETUP_DOCS_URL = "/ai";
 
 export const AGENT_SETUP_DESCRIPTION =
-  "Copy the setup prompt and paste it into your agent. It configures SEO Desk for you.";
+  "Copy the setup prompt and paste it into your agent. It configures SEO Center for you.";
 
 export function AgentSetupPanel({ prompt }: { prompt: string }) {
   return (

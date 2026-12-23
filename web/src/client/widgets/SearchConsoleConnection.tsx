@@ -33,9 +33,9 @@ export function SearchConsoleConnection({
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {setupUrl
-            ? "This self-hosted SEO Desk instance needs Google OAuth configuration before you can connect a property."
+            ? "This self-hosted SEO Center instance needs Google OAuth configuration before you can connect a property."
             : connection
-              ? "Connect Google and choose a Search Console property in SEO Desk. Then return here and check the connection. Your Google sign-in stays in SEO Desk."
+              ? "Connect Google and choose a Search Console property in SEO Center. Then return here and check the connection. Your Google sign-in stays in SEO Center."
               : host.snapshot?.text}
         </p>
       </div>
@@ -48,8 +48,8 @@ export function SearchConsoleConnection({
             {setupUrl
               ? "Setup instructions"
               : connection
-                ? "Connect in SEO Desk"
-                : "Check connection in SEO Desk"}
+                ? "Connect in SEO Center"
+                : "Check connection in SEO Center"}
             <ArrowSquareOutIcon />
           </Button>
         )}
@@ -69,7 +69,7 @@ export function SearchConsoleConnection({
             disabled={busy}
             onClick={() =>
               conversation.ask(
-                "Help me research Google search results for this SEO Desk project. Ask me which keyword and market to use first.",
+                "Help me research Google search results for this SEO Center project. Ask me which keyword and market to use first.",
                 { projectId: input.projectId },
               )
             }

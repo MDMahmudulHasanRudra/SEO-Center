@@ -106,7 +106,7 @@ public class Suggest(IHttpClientFactory http, Cache cache, ILogger<Suggest> log)
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.TryAddWithoutValidation("User-Agent", "SEO-Desk/1.0");
+                request.Headers.TryAddWithoutValidation("User-Agent", "SEO-Center/1.0");
                 using var response = await http.CreateClient().SendAsync(request, limit.Token);
                 var status = response.StatusCode;
                 if (status is HttpStatusCode.TooManyRequests or HttpStatusCode.Forbidden or HttpStatusCode.ServiceUnavailable)

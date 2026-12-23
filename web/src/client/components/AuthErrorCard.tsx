@@ -94,7 +94,7 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
       ) : null}
       {clientAuthMode === "everyapp" ? (
         <p>
-          SEO Desk runs behind an Every App gateway, which signs people in.
+          SEO Center runs behind an Every App gateway, which signs people in.
           Open it through the gateway.
         </p>
       ) : null}

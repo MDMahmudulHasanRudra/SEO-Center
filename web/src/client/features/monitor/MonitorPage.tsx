@@ -98,7 +98,7 @@ export function MonitorPage({ projectId }: { projectId: string }) {
           >
             You get told when the site goes down or comes back, when the
             certificate or domain name is about to end, and when the site starts
-            hiding itself from Google. It only watches while this SEO Desk
+            hiding itself from Google. It only watches while this SEO Center
             server is running.
           </SectionMessage>
         </Panel>
@@ -159,7 +159,7 @@ function Status({
           {data.checkedAt
             ? `Last checked ${new Date(data.checkedAt).toLocaleTimeString()}${data.ms != null ? `, answered in ${data.ms} ms` : ""}. ${data.message ?? ""} `
             : ""}
-          Checks run only while this SEO Desk server is running.
+          Checks run only while this SEO Center server is running.
         </SectionMessage>
         <dl className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
           <Fact label="Shown to search engines">

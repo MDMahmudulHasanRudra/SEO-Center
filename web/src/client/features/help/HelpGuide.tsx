@@ -16,7 +16,7 @@ export function IntegrationsLink({
   if (!projectId)
     return (
       <Link to="/" className={className}>
-        Open SEO Desk, then choose Integrations
+        Open SEO Center, then choose Integrations
       </Link>
     );
   return (

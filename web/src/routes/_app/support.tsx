@@ -35,7 +35,7 @@ function SupportPage() {
           </li>
           <li>
             <Link className="o-ws-link" to="/ai" search={{}}>
-              Use SEO Desk inside ChatGPT or Claude
+              Use SEO Center inside ChatGPT or Claude
             </Link>
           </li>
         </ol>

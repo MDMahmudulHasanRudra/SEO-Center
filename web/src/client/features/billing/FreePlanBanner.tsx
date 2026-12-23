@@ -254,7 +254,7 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
     return (
       <AppBanner variant="warning">
         {agentWarning ?? "You’re running low on credits."} {creditsActionLink}{" "}
-        to keep using SEO Desk.
+        to keep using SEO Center.
       </AppBanner>
     );
   }
@@ -262,7 +262,7 @@ function PlanBanner({ chatGptVisit }: { chatGptVisit: boolean }) {
   if (isFreePlan) {
     return (
       <AppBanner variant="info">
-        We hope you&rsquo;re enjoying SEO Desk!{" "}
+        We hope you&rsquo;re enjoying SEO Center!{" "}
         <Link
           to={SUBSCRIBE_ROUTE}
           search={{ upgrade: true }}

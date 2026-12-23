@@ -77,7 +77,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
         }
         catch (HttpRequestException) when (provider.Local)
         {
-            return Check.Bad($"{name} is not answering.", "Start it on this computer. If SEO Desk runs without Docker, use localhost in the server address instead of host.docker.internal.");
+            return Check.Bad($"{name} is not answering.", "Start it on this computer. If SEO Center runs without Docker, use localhost in the server address instead of host.docker.internal.");
         }
     }
 
