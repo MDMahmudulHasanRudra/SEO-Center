@@ -16,7 +16,7 @@ namespace Seo.Tests;
 /// <summary>The real app on an empty database, with Google and the analytics tools played by this process.</summary>
 public class App : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    const string Server = "Host=localhost;Port=5433;Username=seo;Password=seo_local_dev";
+    const string Server = "Host=localhost;Port=5434;Username=seo;Password=seo_local_dev";
     readonly string database = "seo_unit_" + Guid.NewGuid().ToString("N")[..8];
     readonly string files = Directory.CreateTempSubdirectory("seo-tests-").FullName;
     WebApplication tools = null!;
