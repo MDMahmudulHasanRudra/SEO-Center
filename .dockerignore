@@ -6,3 +6,6 @@
 **/.env
 api/src/Seo.Api/wwwroot
 docs
+backups
+.git
+*.dump

@@ -24,6 +24,7 @@ import {
 import { Input } from "@/client/components/ui/input";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { formatRelativeTime } from "@/client/lib/relative-time";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import {
   cleanValue,
@@ -32,6 +33,8 @@ import {
   patternError,
   refreshAfterChange,
 } from "./connect";
+import { REDIRECTS } from "./googleFile";
+import { OneClick } from "./OneClick";
 import { CheckHistory, CostBadge, StatusLine } from "./parts";
 
 /** The one dialog for connecting, fixing and removing any service. */
@@ -151,6 +154,11 @@ function Body({
 
           <div className="min-w-0 space-y-4">
             <StatusLine item={item} />
+            {canManage &&
+            !(item.id === "google-api" && item.fields.some((f) => f.isSet)) ? (
+              <OneClick id={item.id} />
+            ) : null}
+            <LastProblem item={item} />
             {result ? (
               <Outcome result={result} />
             ) : item.status === "problem" ? (
@@ -239,6 +247,18 @@ function Body({
   );
 }
 
+/** A past failure that has since cleared; a current one is shown above. */
+function LastProblem({ item }: { item: Integration }) {
+  const problem = item.checks.find((check) => !check.ok);
+  if (!problem || item.status !== "on") return null;
+  return (
+    <p className="text-muted-foreground">
+      Last problem, {formatRelativeTime(problem.at)}: {problem.message} It works
+      now.
+    </p>
+  );
+}
+
 function Outcome({ result }: { result: Result }) {
   return (
     <Notice
@@ -279,20 +299,17 @@ function SavedValues({ item }: { item: Integration }) {
   );
 }
 
-// The two places Google sends people back to (GoogleProduct.CallbackPath).
+// The places Google sends people back to (GoogleProduct.CallbackPath and sign-in).
 function RedirectAddresses() {
   return (
     <div className="space-y-2">
-      <p className="font-medium">Authorized redirect URIs (add both)</p>
-      {["gsc", "ga4"].map((product) => {
-        const address = `${window.location.origin}/api/${product}/oauth/callback`;
+      <p className="font-medium">Authorized redirect URIs (add all three)</p>
+      {REDIRECTS.map(([path, name]) => {
+        const address = window.location.origin + path;
         return (
-          <div key={product} className="flex items-center gap-2">
+          <div key={path} className="flex items-center gap-2">
             <code className="min-w-0 flex-1 break-all">{address}</code>
-            <CopyButton
-              value={address}
-              ariaLabel={`Copy ${product === "gsc" ? "Search Console" : "Analytics"} address`}
-            />
+            <CopyButton value={address} ariaLabel={`Copy ${name} address`} />
           </div>
         );
       })}

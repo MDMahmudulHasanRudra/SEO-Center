@@ -10,6 +10,7 @@ import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSett
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
+import { SecuritySettings } from "@/client/features/settings/SecuritySettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
@@ -42,6 +43,8 @@ function PersonalSettings() {
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
 
+      {hasAccounts ? <SecuritySettings /> : null}
+
       {hasAccounts ? <McpConnectionsSettings /> : null}
 
       {hasAccounts ? <ApiKeySettings /> : null}
@@ -65,7 +68,7 @@ function PersonalSettings() {
         </Section>
       )}
 
-      {isHosted ? <DeleteAccountSettings /> : null}
+      {hasAccounts ? <DeleteAccountSettings /> : null}
     </>
   );
 }

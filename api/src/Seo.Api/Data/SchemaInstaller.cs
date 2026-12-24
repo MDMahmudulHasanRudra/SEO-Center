@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace Seo.Api.Data;
 
-/// <summary>Creates the tables in an empty database. Later changes go in as EF migrations.</summary>
+/// <summary>Creates the tables in an empty database. Later changes go in as SQL files in Resources/sql, run on every start.</summary>
 public static class SchemaInstaller
 {
     public static async Task Install(IServiceProvider services, string connection)

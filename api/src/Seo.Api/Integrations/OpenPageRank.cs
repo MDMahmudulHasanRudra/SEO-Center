@@ -18,7 +18,7 @@ public class OpenPageRank(IHttpClientFactory http) : IIntegration
             new("On the Open Page Rank tab, create a key and copy it."),
             new("Paste it here and press Connect. A free key only works from that one address. If your internet address changes, update it on the account page (allowed once a week)."),
         ],
-        [new("OpenPageRank:ApiKey", "API key", Placeholder: "opr_live_…", Pattern: "^opr_[A-Za-z0-9_-]{8,}$", PatternHelp: "An Open PageRank key starts with opr_. Keys from the old DomCop service no longer work.")]);
+        [new("OpenPageRank:ApiKey", "API key", Placeholder: "opr_live_…", Pattern: "^opr_[A-Za-z0-9_-]{8,}$", PatternHelp: "An Open PageRank key starts with opr_. Keys from the old DomCop service no longer work.")]) { Rank = 4, Minutes = 5, KeyPage = "https://openpagerank.keywordseverywhere.com/dashboard" };
 
     public async Task<Check> Test(Values values, CancellationToken stop)
     {

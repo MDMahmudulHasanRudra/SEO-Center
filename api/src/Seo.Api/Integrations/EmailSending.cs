@@ -30,7 +30,7 @@ public class EmailSending(Mailer mail) : IIntegration, IChannel
             new("Smtp:From", "Send from", "text", "you@example.com", "Leave empty with Gmail. Others need a sender address you have verified.", false, @"^[^\s@<>]+@[^\s@<>]+$", "Enter one email address."),
             new("Smtp:Host", "Server (another mail server only)", "text", "smtp.example.com", Required: false, Pattern: @"^[A-Za-z0-9.-]+$", PatternHelp: "Only the server name, such as smtp.example.com."),
             new("Smtp:Port", "Port (another mail server only)", "text", "587", Required: false, Pattern: @"^(?!465$)\d{2,5}$", PatternHelp: "Use 587 or 2525. Port 465 is not supported."),
-        ]);
+        ]) { Rank = 6, Minutes = 5, KeyPage = "https://myaccount.google.com/apppasswords" };
 
     public string Channel => "email";
     public string Label => "Email";

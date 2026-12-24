@@ -18,7 +18,7 @@ Open http://localhost:8080 and sign up. The first account becomes the administra
 
 Nothing is needed to begin. These work without any account: website check, keyword ideas, free tools, website profile, site monitor and the map of nearby businesses.
 
-Everything else is connected inside the app, on the **Integrations** page. Each card shows what it unlocks, whether it is free, and the steps to get its key. A key is tried before it is saved, works at once, is stored encrypted, and is checked again every 6 hours. Only an owner or admin can change it.
+Everything else is connected inside the app, on the **Integrations** page. Paste any key into **Quick connect** and the app finds out what it is for, or follow **Set up everything free** step by step. Each card shows what it unlocks, whether it is free, and the steps to get its key. A key is tried before it is saved, works at once, is stored encrypted, and is checked again every 6 hours. Only an owner or admin can change it.
 
 | Connect | To get | Cost |
 | --- | --- | --- |
@@ -36,6 +36,12 @@ Settings, Data spend shows what the paid services charged.
 ## Look after it
 
 Back up the database and the key folder together. Without the key folder, everything saved on the Integrations page has to be entered again.
+
+The scripts do both into a dated folder under `backups/`, check them, and keep the last 14: `scripts/backup.ps1` on Windows, `scripts/backup.sh` on Linux. Restore with `scripts/restore.ps1` or `scripts/restore.sh`. Full steps: `docs/backup-restore.md`.
+
+For a server with its own domain and https, see `docs/deployment.md` and `docker-compose.prod.yml`.
+
+The commands below do the same by hand:
 
 ```powershell
 docker compose exec -T db pg_dump -U seo -Fc -f /tmp/seo.dump seo
@@ -66,6 +72,8 @@ Tests make their own database and remove it afterwards:
 ```powershell
 dotnet test api/tests/Seo.Tests
 ```
+
+All guides are listed in `docs/README.md`: getting started, administration, architecture, security, permissions, testing and more.
 
 | Folder | Holds |
 | --- | --- |

@@ -300,10 +300,11 @@ function DeleteDialog({
   const remove = useMutation({
     mutationFn: () =>
       deleteLocalTracker({ data: { projectId, trackerId: tracker.id } }),
-    onSuccess: async ({ deleted }) => {
-      if (!deleted) {
+    onSuccess: async (result) => {
+      if (!result.deleted) {
         toast.error(
-          "Wait for the current check to finish, then delete this business.",
+          (result as { reason?: string }).reason ??
+            "Wait for the current check to finish, then delete this business.",
         );
         return;
       }

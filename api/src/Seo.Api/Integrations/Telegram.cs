@@ -20,7 +20,7 @@ public class Telegram(AlertWeb web, IConfiguration config) : IIntegration, IChan
         [
             new("Telegram:BotToken", "Bot token", Placeholder: "123456789:AA…", Pattern: @"^\d{5,}:[A-Za-z0-9_-]{30,}$", PatternHelp: "A bot token looks like 123456789:AAH… Copy the whole line from BotFather."),
             new("Telegram:ChatId", "Chat number", "text", Required: false, Help: "Leave empty: it is found for you.", Pattern: @"^-?\d{3,20}$", PatternHelp: "Only digits, sometimes with a minus sign in front."),
-        ]);
+        ]) { Rank = 7, Minutes = 3, KeyPage = "https://t.me/BotFather" };
 
     public string Channel => "telegram";
     public string Label => "Telegram";

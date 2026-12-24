@@ -8,7 +8,7 @@ using Seo.Api.Data;
 namespace Seo.Api.Integrations;
 
 /// <summary>The Integrations page: what can be connected, what is, and whether it still works.</summary>
-public class IntegrationsPage(SeoDb db, IConfiguration config, SettingsStore store, IServiceProvider services, ILogger<IntegrationsPage> log)
+public partial class IntegrationsPage(SeoDb db, IConfiguration config, SettingsStore store, IServiceProvider services, ILogger<IntegrationsPage> log)
 {
     static readonly Type[] Known = typeof(IIntegration).Assembly.GetTypes().Where(t => t.IsClass && !t.IsAbstract && t.IsAssignableTo(typeof(IIntegration))).ToArray();
     static readonly TimeSpan TestTime = TimeSpan.FromSeconds(25);
@@ -33,34 +33,36 @@ public class IntegrationsPage(SeoDb db, IConfiguration config, SettingsStore sto
     public async Task<object> List(Ctx ctx)
     {
         var history = await store.History();
-        return new { CanManage = await MayManage(ctx), Items = All.Select(i => View(i, history[i.Info.Id].ToList())).ToList() };
+        var manage = await MayManage(ctx);
+        // Others learn only what is switched on: no part of a key, no account or server names, no check messages.
+        return new { CanManage = manage, Items = All.Select(i => View(i, history[i.Info.Id].ToList(), manage)).ToList() };
     }
 
-    object View(IIntegration integration, List<SettingsStore.Past> checks)
+    object View(IIntegration integration, List<SettingsStore.Past> checks, bool manage)
     {
         var info = integration.Info;
-        var saved = info.Fields.Select(f => store.Find(f.Key)).OfType<SettingsStore.Saved>().ToList();
+        var saved = info.Fields.Select(f => f.Key).Concat(integration.OlderKeys).Select(store.Find).OfType<SettingsStore.Saved>().ToList();
         var lost = saved.Any(s => s.Value is null);
         var on = On(integration);
         return new
         {
-            info.Id, info.Name, info.Group, info.Summary, info.Unlocks, info.Cost, info.CostNote, info.Steps, info.Recommended,
+            info.Id, info.Name, info.Group, info.Summary, info.Unlocks, info.Cost, info.CostNote, info.Steps, info.Recommended, info.Rank, info.Minutes, info.KeyPage,
             Fields = info.Fields.Select(f => new
             {
                 f.Key, f.Label, f.Kind, f.Placeholder, f.Help, f.Required, f.Pattern, f.PatternHelp, f.Choices, f.Default,
-                IsSet = Has(f.Key), Hint = Has(f.Key) ? SettingsStore.Hint(config[f.Key], f.Kind is "secret" or "file") : null,
+                IsSet = Has(f.Key), Hint = !Has(f.Key) ? null : manage ? SettingsStore.Hint(config[f.Key], f.Kind is "secret" or "file") : "••••",
             }),
             Status = lost ? "problem" : !on ? "off" : checks is [{ Ok: false }, ..] ? "problem" : "on",
-            Message = lost ? "The saved value can no longer be read. Enter it again." : on ? checks.FirstOrDefault()?.Message : null,
+            Message = !manage ? null : lost ? "The saved value can no longer be read. Enter it again." : on ? checks.FirstOrDefault()?.Message : null,
             // Keys written in the .env file work too, but can't be changed from here, only replaced.
             FromFile = on && saved.All(s => string.IsNullOrEmpty(s.Value)),
             UpdatedAt = saved.Count == 0 ? (DateTime?)null : saved.Max(s => s.UpdatedAt),
             CheckedAt = checks.FirstOrDefault()?.At,
-            Checks = checks.Select(c => new { c.Ok, c.Message, c.At }),
+            Checks = checks.Where(_ => manage).Select(c => new { c.Ok, c.Message, c.At }),
         };
     }
 
-    async Task<object> One(string id) => View(Find(id), (await store.History())[id].ToList());
+    async Task<object> One(string id) => View(Find(id), (await store.History())[id].ToList(), true);
 
     [Rpc("integrations/save", Scope.User)]
     public async Task<object> Save(Ctx ctx, SaveInput input, CancellationToken stop)

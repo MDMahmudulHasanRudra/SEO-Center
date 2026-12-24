@@ -11,7 +11,7 @@ import { Note } from "@/client/features/settings/optic/layout";
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { authClient } from "@/lib/auth-client";
-import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
 import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
@@ -98,7 +98,7 @@ function getResetPasswordPageCopy({
 function ResetPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
-  const isHostedMode = isHostedClientAuthMode();
+  const isHostedMode = usesBetterAuthClient();
   const routeError = getResetPasswordErrorMessage(search.error);
   const token = search.token;
   const form = useAppForm({

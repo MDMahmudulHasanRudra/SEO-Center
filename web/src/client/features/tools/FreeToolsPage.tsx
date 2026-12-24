@@ -18,14 +18,16 @@ export function FreeToolsPage({ projectId }: { projectId: string }) {
   const domain = projects.data?.find((p) => p.id === projectId)?.domain;
   const [typed, setUrl] = useState<string | null>(null);
   const url = typed ?? (domain ? `https://${domain}` : "");
-  const open = toolGroups
-    .flatMap((group) => group.tools)
-    .find((tool) => tool.id === openId);
+  const tools = toolGroups.flatMap((group) => group.tools);
+  const open = tools.find((tool) => tool.id === openId);
+  // A tool stays on the page, hidden, once opened: what was typed in it is still there on the way back.
+  const [visited, setVisited] = useState<string[]>([]);
+  if (open && !visited.includes(open.id)) setVisited([...visited, open.id]);
 
-  if (open) {
-    return (
-      <WorkspacePage
-        parent={
+  return (
+    <WorkspacePage
+      parent={
+        open ? (
           <Link
             to="/p/$projectId/free-tools"
             params={{ projectId }}
@@ -33,44 +35,48 @@ export function FreeToolsPage({ projectId }: { projectId: string }) {
           >
             Free tools
           </Link>
-        }
-        title={open.name}
-        description={open.summary}
-        wide
-      >
-        <div className="o-tools">
-          <open.Component projectId={projectId} url={url} setUrl={setUrl} />
-        </div>
-      </WorkspacePage>
-    );
-  }
-  return (
-    <WorkspacePage
-      title="Free tools"
-      description="Quick checks for any page. Nothing to connect, nothing to pay."
+        ) : undefined
+      }
+      title={open?.name ?? "Free tools"}
+      description={
+        open?.summary ??
+        "Quick checks and makers for any page. Nothing to connect, nothing to pay."
+      }
       wide
     >
-      {toolGroups.map((group) => (
-        <Section key={group.label} title={group.label}>
-          {group.tools.map((tool) => (
-            <Link
-              key={tool.id}
-              to="/p/$projectId/free-tools"
-              params={{ projectId }}
-              search={{ tool: tool.id }}
-              className="flex items-center justify-between gap-4 rounded-lg px-4 py-3 hover:bg-foreground/5"
-            >
-              <span>
-                <span className="block font-medium">{tool.name}</span>
-                <span className="block text-sm text-muted-foreground">
-                  {tool.summary}
-                </span>
-              </span>
-              <CaretRightIcon aria-hidden className="size-4 shrink-0" />
-            </Link>
+      {tools
+        .filter((tool) => visited.includes(tool.id))
+        .map((tool) => (
+          // "contents" keeps the usual spacing between a tool's panels.
+          <div key={tool.id} style={{ display: tool.id === open?.id ? "contents" : "none" }}>
+            <div className="o-tools">
+              <tool.Component projectId={projectId} url={url} setUrl={setUrl} />
+            </div>
+          </div>
+        ))}
+      {open
+        ? null
+        : toolGroups.map((group) => (
+            <Section key={group.label} title={group.label}>
+              {group.tools.map((tool) => (
+                <Link
+                  key={tool.id}
+                  to="/p/$projectId/free-tools"
+                  params={{ projectId }}
+                  search={{ tool: tool.id }}
+                  className="flex items-center justify-between gap-4 rounded-lg px-4 py-3 hover:bg-foreground/5"
+                >
+                  <span>
+                    <span className="block font-medium">{tool.name}</span>
+                    <span className="block text-sm text-muted-foreground">
+                      {tool.summary}
+                    </span>
+                  </span>
+                  <CaretRightIcon aria-hidden className="size-4 shrink-0" />
+                </Link>
+              ))}
+            </Section>
           ))}
-        </Section>
-      ))}
     </WorkspacePage>
   );
 }

@@ -14,7 +14,7 @@ public class GoogleMaps(IConfiguration config, IHttpClientFactory http, ILogger<
     public string? Key => config["GoogleMaps:ApiKey"] is { Length: > 0 } key ? key.Trim() : null;
     /// <summary>Used without a Google key. Configurable so the free server can be swapped without an update.</summary>
     public string OpenStreetMapTiles => config["OpenStreetMap:TileUrl"] is { Length: > 0 } url ? url : "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-    string RequiredKey => Key ?? throw new AppError("UPSTREAM_UNAVAILABLE", "Google Maps is not configured.");
+    string RequiredKey => Key ?? throw new AppError("google_maps_not_configured", "Google Maps is not configured.");
     static AppError Failed() => new("UPSTREAM_UNAVAILABLE", "Google Maps is unavailable. Try again shortly.");
 
     async Task<HttpResponseMessage> Send(HttpRequestMessage request)

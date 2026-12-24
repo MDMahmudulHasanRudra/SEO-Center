@@ -156,7 +156,7 @@ public class LocalSeo(SeoDb db, DataForSeo api, GoogleMaps maps, LocalRankJob jo
     public async Task<object> Delete(Ctx ctx, TrackerInput input)
     {
         var tracker = await Find(ctx, input.TrackerId);
-        if (await job.Running(tracker.Id) is not null) return new { deleted = false };
+        if (await job.Running(tracker.Id) is not null) return new { deleted = false, reason = "A rank check is still running for this place. Wait for it to finish, then delete." };
         await db.LocalRankTrackers.Where(t => t.Id == tracker.Id).ExecuteDeleteAsync();
         return new { deleted = true };
     }

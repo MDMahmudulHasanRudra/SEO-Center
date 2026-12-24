@@ -4,7 +4,11 @@ import {
   useLocation,
   useParams,
 } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { NoTeamPage } from "@/client/features/auth/NoTeamPage";
+import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { getErrorCode } from "@/client/lib/error-messages";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { prefetchBillingAccount } from "@/client/features/billing/billingAccountQuery";
 import {
@@ -53,6 +57,10 @@ function AppRouteLayout() {
     prefetchBillingAccount();
   }, []);
   const holdPage = usePlanBannerHold(authGate.isHostedMode && showPlanBanner);
+
+  // Signed in, but removed from the team or not yet accepted into it.
+  const team = useQuery({ ...organizationContextQueryOptions(), enabled: ready });
+  if (getErrorCode(team.error) === "NO_TEAM") return <NoTeamPage />;
 
   // Until onboarding is known to be done, show a plain spinner, so a user on
   // their way to /onboarding never sees the dashboard flash first. A browser

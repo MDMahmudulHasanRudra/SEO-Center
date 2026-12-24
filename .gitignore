@@ -7,3 +7,6 @@ obj/
 keys/
 # Built from web/ by "pnpm build" and by the Dockerfile.
 api/src/Seo.Api/wwwroot/
+backups/
+*.dump
+*.log

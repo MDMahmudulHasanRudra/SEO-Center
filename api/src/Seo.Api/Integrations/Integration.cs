@@ -20,6 +20,12 @@ public record Integration(string Id, string Name, string Group, int Order, strin
 {
     /// <summary>Shown with a star: the one to start with in its group.</summary>
     public bool Recommended { get; init; }
+    /// <summary>Its place in "Set up everything free". Null leaves it out.</summary>
+    public int? Rank { get; init; }
+    /// <summary>About how long connecting takes.</summary>
+    public int? Minutes { get; init; }
+    /// <summary>The page where the key is made, for the checklist's button.</summary>
+    public string? KeyPage { get; init; }
 }
 
 /// <summary>What a test found, in words for someone who is not a developer.</summary>

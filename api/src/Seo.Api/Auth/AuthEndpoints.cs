@@ -7,11 +7,12 @@ using Microsoft.EntityFrameworkCore;
 using Seo.Api.Core;
 using Seo.Api.Data;
 using Seo.Api.Data.Entities;
+using Seo.Api.Providers;
 
 namespace Seo.Api.Auth;
 
 /// <summary>The account endpoints the UI's Better Auth client calls, with its paths and response shapes.</summary>
-public static class AuthEndpoints
+public static partial class AuthEndpoints
 {
     static readonly PasswordHasher<User> Hasher = new();
     // Verified against when no account matches, so a wrong email takes as long as a wrong password.
@@ -39,7 +40,8 @@ public static class AuthEndpoints
 
     public static void MapAuth(this WebApplication app)
     {
-        app.MapGet("/api/sign-up-status", async (SeoDb db) => new { firstAccount = !await db.Users.AnyAsync(), chatGptSignIn = false });
+        app.MapGet("/api/sign-up-status", async (SeoDb db, Mailer mail, GoogleAuth google) =>
+            new { firstAccount = !await db.Users.AnyAsync(), chatGptSignIn = false, google = google.Configured, email = mail.Configured });
         app.MapGet("/api/privacy-region", () => new { optIn = false });
 
         var auth = app.MapGroup("/api/auth").AddEndpointFilter(async (context, next) =>
@@ -105,10 +107,8 @@ public static class AuthEndpoints
             return new { status = true };
         });
 
-        // There is no email transport in this edition: an administrator resets passwords from the command line.
-        foreach (var path in new[] { "/request-password-reset", "/reset-password", "/send-verification-email", "/sign-in/social", "/sign-in/oauth2" })
-            auth.MapPost(path, IResult () => throw Bad("SEO Center can't send reset links by email yet. Ask the person who installed it to reset your password.", "EMAIL_NOT_CONFIGURED"));
-
+        MapAccount(auth, guarded);
+        MapGoogle(auth, guarded);
         MapOrganization(auth);
         MapApiKeys(auth);
     }
@@ -126,10 +126,20 @@ public static class AuthEndpoints
     public static async Task ResetPassword(SeoDb db, string email, string password)
     {
         CheckPassword(password);
-        var account = await db.Accounts.Include(a => a.User).SingleAsync(a => a.User.Email == email.ToLower() && a.ProviderId == "credential");
-        account.Password = Hasher.HashPassword(account.User, password);
+        var user = await db.Users.SingleAsync(u => u.Email == email.ToLower());
+        await SetPassword(db, user, password);
         await db.SaveChangesAsync();
-        await db.Sessions.Where(s => s.UserId == account.UserId).ExecuteDeleteAsync();
+        await db.Sessions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync();
+    }
+
+    // Accounts made through Google have no password yet; this gives them one.
+    static async Task SetPassword(SeoDb db, User user, string password)
+    {
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.UserId == user.Id && a.ProviderId == "credential");
+        if (account is null)
+            db.Accounts.Add(account = new Account { Id = Guid.NewGuid().ToString(), AccountId = user.Id, ProviderId = "credential", UserId = user.Id, CreatedAt = Clock.Now() });
+        account.Password = Hasher.HashPassword(user, password);
+        account.UpdatedAt = Clock.Now();
     }
 
     record InvitationBody(string InvitationId);

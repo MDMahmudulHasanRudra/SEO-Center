@@ -25,4 +25,6 @@ COPY --from=server /app ./
 RUN mkdir /keys && chown app /keys
 USER app
 EXPOSE 8080
+# Docker marks the app unhealthy when its health address stops answering. wget comes with the Alpine base image.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
 ENTRYPOINT ["dotnet", "Seo.Api.dll"]

@@ -23,7 +23,7 @@ public class CallerService(SeoDb db)
             Id = Guid.NewGuid().ToString(), UserId = user.Id, Token = Hash(token),
             CreatedAt = Clock.Now(), UpdatedAt = Clock.Now(), ExpiresAt = Clock.Now() + Lifetime,
             IpAddress = http.Connection.RemoteIpAddress?.ToString(), UserAgent = http.Request.Headers.UserAgent,
-            ActiveOrganizationId = await PickOrganization(user, createIfInvited: false),
+            ActiveOrganizationId = await PickOrganization(user),
         };
         db.Sessions.Add(session);
         await db.SaveChangesAsync();
@@ -59,9 +59,9 @@ public class CallerService(SeoDb db)
         var role = await RoleIn(session.UserId, session.ActiveOrganizationId);
         if (role is null)
         {
-            session.ActiveOrganizationId = await PickOrganization(session.User, createIfInvited: true);
+            session.ActiveOrganizationId = await PickOrganization(session.User);
             await db.SaveChangesAsync();
-            role = await RoleIn(session.UserId, session.ActiveOrganizationId) ?? throw new AppError("FORBIDDEN");
+            role = await RoleIn(session.UserId, session.ActiveOrganizationId) ?? throw new AppError("NO_TEAM");
         }
         var ctx = new Ctx(session.UserId, session.User.Email, session.ActiveOrganizationId!, role);
         if (string.IsNullOrEmpty(projectId))
@@ -91,15 +91,16 @@ public class CallerService(SeoDb db)
         return db.Invitations.AnyAsync(i => i.Email.ToLower() == address && i.Status == "pending" && i.ExpiresAt > now);
     }
 
-    // Last used if still a member, else most recently joined, else a new one. Someone signing up from an
-    // invitation gets none yet, so accepting leaves them in exactly the inviter's organization.
-    async Task<string?> PickOrganization(User user, bool createIfInvited)
+    // Last used if still a member, else most recently joined. Only the very first person gets a new one: everybody
+    // else is let in by an invitation, and someone removed from the team must not go on spending the server's keys
+    // from an organization of their own.
+    async Task<string?> PickOrganization(User user)
     {
         if (await RoleIn(user.Id, user.LastActiveOrganizationId) is not null) return user.LastActiveOrganizationId;
         var newest = await db.Members.Where(m => m.UserId == user.Id).OrderByDescending(m => m.CreatedAt)
             .Select(m => m.OrganizationId).FirstOrDefaultAsync();
         if (newest is not null) return newest;
-        if (!createIfInvited && await HasPendingInvitation(user.Email)) return null;
+        if (await db.Organizations.AnyAsync()) return null;
 
         var organization = new Organization
         {

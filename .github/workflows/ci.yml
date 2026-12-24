@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      # The tests connect to localhost:5434 as seo with the password below. This is a throwaway test database.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: seo
+          POSTGRES_PASSWORD: seo_local_dev
+          POSTGRES_DB: seo
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U seo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: "api/**/*.csproj"
+      - name: Run server tests
+        run: dotnet test api/tests/Seo.Tests --nologo
+
+  web:
+    name: Web types and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+          run_install: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: Check types
+        working-directory: web
+        run: pnpm typecheck
+      - name: Build
+        working-directory: web
+        run: pnpm build
+
+  docker:
+    name: Docker image and compose files
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the production compose file
+        env:
+          # Dummy values, only so that Compose can read the file. Nothing is started.
+          DOMAIN: ci.example.com
+          DB_PASSWORD: ci-only-not-used
+          SEO_IMAGE: ghcr.io/example/seo-center:0.0.0
+        run: docker compose -f docker-compose.prod.yml config --quiet
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

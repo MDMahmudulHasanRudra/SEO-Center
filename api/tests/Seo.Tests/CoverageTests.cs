@@ -57,7 +57,6 @@ public class CoverageTests(App app) : IClassFixture<App>
         Assert.Equal(["AI model", "Backlinks"], usage["features"]!.AsArray().Select(f => (string)f!["label"]!));
         Assert.Equal(["Workspace", "Acme"], usage["projects"]!.AsArray().Select(f => (string)f!["label"]!));
         Assert.Equal(HttpStatusCode.NotFound, (await app.Try("billing/createTopUpCheckout", new { amountUsd = 20 })).Status);
-        Assert.Equal(HttpStatusCode.NotFound, (await app.Try("account-deletion/getAccountDeletionStatus")).Status);
     }
 
     [Fact]

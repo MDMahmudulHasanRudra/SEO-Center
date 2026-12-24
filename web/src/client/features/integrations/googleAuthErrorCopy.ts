@@ -34,7 +34,7 @@ export function googleAuthErrorCopy(
       return {
         title: "This email already has an account",
         description:
-          "Sign in the way you did before. If that was email and password and you never confirmed your email, confirm it first.",
+          "Sign in with your email and password, then open Settings and choose Connect Google.",
       };
     case CHATGPT_EMAIL_NOT_VERIFIED_CODE:
       return {
@@ -46,6 +46,38 @@ export function googleAuthErrorCopy(
       return {
         title: "We can't accept that email address",
         description: "Sign up with a different one.",
+      };
+    case "signup_closed":
+      return {
+        title: "No account for that Google address",
+        description:
+          "Ask an administrator to invite that email address, then try again.",
+      };
+    case "email_not_verified":
+      return {
+        title: "Verify your email with Google first",
+        description: "Google has not confirmed the email on that account.",
+      };
+    case "google_email_differs":
+      return {
+        title: "That is a different email address",
+        description:
+          "Choose the Google account with the same email as your SEO Center account.",
+      };
+    case "google_account_in_use":
+      return {
+        title: "That Google account is already used",
+        description: "It signs in to another SEO Center account.",
+      };
+    case "sign_in_first":
+      return {
+        title: "Sign in first",
+        description: "Sign in, then open the link in your email again.",
+      };
+    case "link_expired":
+      return {
+        title: "This link no longer works",
+        description: "Ask for a new email from Settings.",
       };
     case "state_mismatch":
       return {

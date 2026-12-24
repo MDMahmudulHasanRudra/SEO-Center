@@ -40,7 +40,7 @@ public class Speed(SeoDb db, PublicWeb web, SpeedTest speed, PageSpeed google, I
                 and p.status_code between 200 and 299
             order by p.crawl_depth nulls last, p.url limit 100
             """).ToListAsync();
-        return new { source = speed.Source(freeFirst: true), visitorData = google.Configured, homepage = $"https://{ctx.Project.Domain}/", pages, runs };
+        return new { source = speed.Source(freeFirst: true), visitorData = google.HasKey, homepage = $"https://{ctx.Project.Domain}/", pages, runs };
     }
 
     [Rpc("speed/run")]
@@ -108,7 +108,7 @@ public class Speed(SeoDb db, PublicWeb web, SpeedTest speed, PageSpeed google, I
     [Rpc("speed/vitals")]
     public async Task<object> Vitals(Ctx ctx, VitalsInput input, CancellationToken stop)
     {
-        if (!google.Configured || !Uri.TryCreate(input.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return new { Ok = false, Message = "Visitor data needs a Google API key.", Mobile = (FieldData?)null, Desktop = (FieldData?)null };
+        if (!google.HasKey || !Uri.TryCreate(input.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) return new { Ok = false, Message = "Visitor data needs a Google API key.", Mobile = (FieldData?)null, Desktop = (FieldData?)null };
         try
         {
             var phone = await google.Visitors(input.Url, "PHONE", stop);

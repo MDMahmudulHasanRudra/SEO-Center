@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth-redirect";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { signUpStatusQueryOptions } from "./signUpStatus";
-import type { useSocialAuth } from "./useSocialAuth";
+import { useSocialAuth } from "./useSocialAuth";
 
 // Public OpenAI client ID for Sign in with ChatGPT, inlined at build time (see
 // vite.config envPrefix). The button renders only when it is set and the
@@ -127,6 +127,30 @@ export function AuthMethodChooser({
       >
         {emailLabel}
       </Btn>
+    </div>
+  );
+}
+
+/** Google sign-in for an install with its own accounts, shown once an administrator has connected it. */
+export function GoogleButton({ redirectTo }: { redirectTo: string }) {
+  const status = useQuery(signUpStatusQueryOptions());
+  const google = useSocialAuth("google", { redirectTo });
+  if (!status.data?.google) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <Btn
+        size="lg"
+        className="o-auth-google w-full"
+        onClick={() => void google.start()}
+        disabled={google.isStarting}
+        icon={<GoogleLogo />}
+      >
+        {google.isStarting ? "Opening Google..." : "Continue with Google"}
+      </Btn>
+      {google.error ? <p className="o-auth-error">{google.error}</p> : null}
+      <div role="separator" className="o-auth-or">
+        or
+      </div>
     </div>
   );
 }

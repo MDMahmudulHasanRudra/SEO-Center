@@ -42,7 +42,8 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
     public async Task Start(string runId, string[]? only)
     {
         var run = await db.RankCheckRuns.Include(r => r.Config).ThenInclude(c => c.Project).SingleOrDefaultAsync(r => r.Id == runId);
-        if (run is not { Status: "pending" }) return;
+        // Also "running": the server stopped while the searches were being handed over.
+        if (run is not { Status: "pending" or "running" }) return;
         SetScope(run);
         try
         {
@@ -51,8 +52,12 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
             if (keywords.Count == 0) throw AppError.Invalid("No keywords to track");
             (run.Status, run.KeywordsTotal) = ("running", keywords.Count);
             await db.SaveChangesAsync();
-            var state = new State();
-            await PostAll(run.Config, keywords.SelectMany(k => Devices(run.Config).Select(d => (k, d))), state);
+            var state = await cache.Get<State>(StateKey(runId)) ?? new();
+            // Never post a search again that is waiting, refused or answered: it is already paid for.
+            var answered = (await db.RankSnapshots.Where(s => s.RunId == runId).Select(s => s.TrackingKeywordId + ":" + s.Device).ToListAsync()).ToHashSet();
+            var missing = keywords.SelectMany(k => Devices(run.Config).Select(d => (Keyword: k, Device: d)))
+                .Where(x => $"{x.Keyword.Id}:{x.Device}" is var key && !state.Waiting.ContainsKey(key) && !state.Failed.Contains(key) && !answered.Contains(key));
+            await PostAll(run.Config, missing.ToList(), state, runId);
             await Save(runId, state);
             if (state.Waiting.Count == 0) { await Finish(run, state, "Our search data provider couldn't return all requested results."); return; }
             jobs.Schedule<RankCheckJob>(j => j.Collect(runId), TimeSpan.FromSeconds(20));
@@ -96,12 +101,12 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
             await db.SaveChangesAsync();
             var late = DateTime.UtcNow - Schedule.Parse(run.StartedAt) > GiveUp;
             if (state.Waiting.Count > 0 && !late) { jobs.Schedule<RankCheckJob>(j => j.Collect(runId), TimeSpan.FromSeconds(60)); return; }
-            if (state.Failed.Count > 0 && !state.Retried && !late)
+            // A tracker removed meanwhile is not paid for a second time.
+            if (state.Failed.Count > 0 && !state.Retried && !late && run.Config.IsActive && run.Config.Project.ArchivedAt == null)
             {
-                var again = state.Failed.Select(f => (keywords[f[..f.LastIndexOf(':')]], f[(f.LastIndexOf(':') + 1)..])).ToArray();
-                state.Failed.Clear();
+                var again = state.Failed.Where(f => keywords.ContainsKey(f[..f.LastIndexOf(':')])).Select(f => (keywords[f[..f.LastIndexOf(':')]], f[(f.LastIndexOf(':') + 1)..])).ToArray();
                 state.Retried = true;
-                await PostAll(run.Config, again, state);
+                await PostAll(run.Config, again, state, runId);
                 await Save(runId, state);
                 if (state.Waiting.Count > 0) { jobs.Schedule<RankCheckJob>(j => j.Collect(runId), TimeSpan.FromSeconds(60)); return; }
             }
@@ -111,7 +116,7 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
         catch (Exception e) { await Fail(runId, e); }
     }
 
-    async Task PostAll(RankTrackingConfig c, IEnumerable<(RankTrackingKeyword Keyword, string Device)> checks, State state)
+    async Task PostAll(RankTrackingConfig c, IEnumerable<(RankTrackingKeyword Keyword, string Device)> checks, State state, string runId)
     {
         foreach (var batch in checks.Chunk(100))
         {
@@ -120,8 +125,10 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
                 keyword = x.Keyword.Keyword, location_name = c.LocationName, location_code = c.LocationName is null ? c.LocationCode : (int?)null, language_code = c.LanguageCode,
                 device = x.Device, os = x.Device == "desktop" ? "windows" : "android", depth = Math.Clamp(c.SerpDepth, 10, 100), resolve_poisoned_results = true, tag = $"{x.Keyword.Id}:{x.Device}",
             }));
-            foreach (var (tag, id) in posted) state.Waiting[tag] = id;
+            foreach (var (tag, id) in posted) { state.Waiting[tag] = id; state.Failed.Remove(tag); }
             foreach (var x in batch.Where(x => !posted.ContainsKey($"{x.Keyword.Id}:{x.Device}"))) state.Failed.Add($"{x.Keyword.Id}:{x.Device}");
+            // Written down batch by batch: a posted search is paid for.
+            await Save(runId, state);
         }
     }
 
@@ -192,6 +199,7 @@ public class RankCheckJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
 
     async Task Fail(string runId, Exception e)
     {
+        if (!await db.RankCheckRuns.AnyAsync(r => r.Id == runId)) { log.LogInformation("Rank check {Run} was deleted while it ran", runId); await cache.Remove(StateKey(runId)); return; }
         log.LogError(e, "Rank check {Run} failed", runId);
         var reason = e is AppError known ? known.Message : "The check stopped because of an internal error.";
         await db.RankCheckRuns.Where(r => r.Id == runId && (r.Status == "pending" || r.Status == "running"))

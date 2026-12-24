@@ -39,7 +39,8 @@ builder.Services.AddSingleton<Seo.Api.Providers.OpenRouter>();
 builder.Services.AddSingleton<Seo.Api.Providers.SiteReader>();
 builder.Services.AddScoped<Seo.Api.Providers.WebsiteResearch>();
 // Each request has its own time limit; long answers can take minutes.
-builder.Services.AddHttpClient("openrouter", c => c.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddHttpClient("openrouter", c => c.Timeout = TimeSpan.FromMinutes(5))
+    .ConfigurePrimaryHttpMessageHandler(services => services.GetRequiredService<Seo.Api.Crawl.PublicWeb>().ForTypedAddresses());
 builder.Services.AddScoped<Notifier>();
 builder.Services.AddSingleton<Mailer>();
 builder.Services.AddScoped<WeeklyReport>();
@@ -82,8 +83,17 @@ builder.Services.AddHangfire(o => o
     .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
     .UseSimpleAssemblyNameTypeSerializer()
     .UseRecommendedSerializerSettings()
-    .UsePostgreSqlStorage(s => s.UseNpgsqlConnection(connection), new PostgreSqlStorageOptions { QueuePollInterval = TimeSpan.FromSeconds(1) }));
+    // A job whose server died is handed out again after this long; a live one keeps renewing its claim.
+    .UsePostgreSqlStorage(s => s.UseNpgsqlConnection(connection), new PostgreSqlStorageOptions
+    {
+        QueuePollInterval = TimeSpan.FromSeconds(1), UseSlidingInvisibilityTimeout = true,
+        InvisibilityTimeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("Jobs:LostAfterSeconds", 300)),
+    })
+    .UseFilter(new AutomaticRetryAttribute { Attempts = 3 })
+    .UseFilter(new Seo.Api.Jobs.JobGuard(connection)));
 builder.Services.AddHangfireServer();
+
+builder.AddWebSecurity();
 
 var app = builder.Build();
 await SchemaInstaller.Install(app.Services, connection);
@@ -97,15 +107,12 @@ if (args is ["reset-password", var email, var password])
     return;
 }
 
+WebSecurity.CheckSetup(app.Configuration);
 RecurringJobs.Register(app.Services);
 
-app.Use(async (http, next) =>
-{
-    http.Response.Headers.XContentTypeOptions = "nosniff";
-    http.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    await next();
-});
+app.UseProxyAndHeaders();
 app.UseMiddleware<ErrorMiddleware>();
+app.UseRequestChecks();
 app.UseRateLimiter();
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -113,6 +120,7 @@ app.MapGet("/api/health", () => new { status = "ok" });
 app.MapAuth();
 app.MapRpc();
 Seo.Api.Features.GoogleConnections.Map(app);
+Seo.Api.Integrations.IntegrationsPage.Map(app);
 Seo.Api.Features.AiVisibilityResults.Map(app);
 Seo.Api.Features.LocalSeo.Map(app);
 Seo.Api.Features.ReportPages.Map(app);

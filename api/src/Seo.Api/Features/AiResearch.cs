@@ -173,6 +173,9 @@ public class AiResearch(SeoDb db, Cache cache, OpenRouter model, AiVisibility tr
     {
         var began = DateTime.UtcNow;
         Task Keep(SetupRun run) => cache.Set(SetupKey(projectId), run, TimeSpan.FromDays(30));
+        if (!await db.Projects.AnyAsync(p => p.Id == projectId)) return;
+        // Handed out again after a restart: a draft or a failure already saved must not be researched (and paid for) twice.
+        if (await cache.Get<SetupRun>(SetupKey(projectId)) is { Status: not "running" }) return;
         try
         {
             var project = await db.Projects.AsNoTracking().SingleAsync(p => p.Id == projectId && p.ArchivedAt == null);
@@ -188,6 +191,7 @@ public class AiResearch(SeoDb db, Cache cache, OpenRouter model, AiVisibility tr
         }
         catch (Exception e)
         {
+            if (!await db.Projects.AnyAsync(p => p.Id == projectId)) return;
             await Keep(new("failed", began, Failure: e.Message == WebsiteResearch.Unreadable ? "website_unreadable" : null));
             if (e is not AppError) throw;
         }

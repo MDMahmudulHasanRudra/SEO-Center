@@ -8,6 +8,7 @@ const ERROR_CODES = [
   "PAYMENT_ACTION_REQUIRED",
   "INSUFFICIENT_CREDITS",
   "FORBIDDEN",
+  "NO_TEAM",
   "NOT_FOUND",
   "AUDIT_CAPACITY_REACHED",
   "AUDIT_PAGE_LIMIT_EXCEEDED",
@@ -33,6 +34,7 @@ export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 const NON_REPORTABLE_ERROR_CODES = new Set<ErrorCode>([
   "UNAUTHENTICATED",
+  "NO_TEAM",
   // External throttling (Google Analytics quota, Autumn, DataForSEO): expected
   // and transient, and nothing in the app can act on it.
   "RATE_LIMITED",

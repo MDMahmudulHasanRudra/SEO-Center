@@ -17,7 +17,7 @@ public record FieldAnswer(FieldData? Data);
 
 /// <summary>Google's free PageSpeed Insights (lab test) and Chrome UX Report (real visitors), with one API key.</summary>
 [Service(ServiceLifetime.Singleton)]
-public class PageSpeed(IHttpClientFactory http, IConfiguration config, Cache cache)
+public class PageSpeed(IHttpClientFactory http, IConfiguration config, Cache cache, IServiceScopeFactory scopes)
 {
     public const string Psi = "PageSpeed Insights API", Crux = "Chrome UX Report API";
     public const string PsiUrl = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
@@ -29,7 +29,22 @@ public class PageSpeed(IHttpClientFactory http, IConfiguration config, Cache cac
     ];
 
     string? Key => config["Google:ApiKey"]?.Trim() is { Length: > 0 } key ? key : null;
-    public bool Configured => Key is not null;
+    /// <summary>Whose Google sign-in runs speed tests when there is no key; chosen on the Integrations page.</summary>
+    string? SignedIn => config["Google:SpeedBySignIn"]?.Trim() is { Length: > 0 } user ? user : null;
+    public bool Configured => Key is not null || SignedIn is not null;
+    /// <summary>Real-visitor data (Chrome UX Report) takes only an API key.</summary>
+    public bool HasKey => Key is not null;
+
+    /// <summary>"Bearer …" for this person's connected Google account, or null when it no longer works.</summary>
+    public async Task<string?> SignInCredential(string userId)
+    {
+        using var scope = scopes.CreateScope();
+        var google = scope.ServiceProvider.GetRequiredService<GoogleAuth>();
+        foreach (var product in new[] { GoogleProduct.SearchConsole, GoogleProduct.Analytics })
+            try { return "Bearer " + await google.AccessToken(product, userId, null); }
+            catch (Exception e) when (e is GoogleTokenException or AppError) { }
+        return null;
+    }
 
     public static string EnableUrl(string api) => $"https://console.cloud.google.com/apis/library/{(api == Psi ? "pagespeedonline" : "chromeuxreport")}.googleapis.com";
 
@@ -39,7 +54,8 @@ public class PageSpeed(IHttpClientFactory http, IConfiguration config, Cache cac
         var client = http.CreateClient("google");
         client.Timeout = limit;
         using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, url);
-        request.Headers.TryAddWithoutValidation("X-Goog-Api-Key", key);
+        if (key.StartsWith("Bearer ")) request.Headers.TryAddWithoutValidation("Authorization", key);
+        else request.Headers.TryAddWithoutValidation("X-Goog-Api-Key", key);
         if (body is not null) request.Content = JsonContent.Create(body);
         using var response = await client.SendAsync(request, stop);
         var text = await response.Content.ReadAsStringAsync(stop);
@@ -75,7 +91,8 @@ public class PageSpeed(IHttpClientFactory http, IConfiguration config, Cache cac
     /// <summary>Runs Google's test on one public page. Takes 10 to 60 seconds.</summary>
     public async Task<JsonReport> Fetch(string url, string strategy, CancellationToken stop = default)
     {
-        var key = Key ?? throw Failed("Connect a Google API key to run speed tests.");
+        var key = Key ?? (SignedIn is { } user ? await SignInCredential(user) ?? throw Failed("Google sign-in no longer works for speed tests. Connect Google again, or add an API key on the Integrations page.") : null)
+            ?? throw Failed("Connect a Google API key to run speed tests.");
         var address = $"{PsiUrl}?url={Uri.EscapeDataString(url)}&strategy={strategy.ToUpperInvariant()}&category=PERFORMANCE&category=ACCESSIBILITY&category=BEST_PRACTICES&category=SEO";
         for (var attempt = 0; ; attempt++)
         {

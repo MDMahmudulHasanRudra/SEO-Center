@@ -46,13 +46,10 @@ export function useSocialAuth(
             }
           : {}),
       };
-      const result =
-        provider === "google"
-          ? await authClient.signIn.social({ provider, ...destination })
-          : await authClient.signIn.oauth2({
-              providerId: CHATGPT_PROVIDER_ID,
-              ...destination,
-            });
+      const result = await authClient.signIn.social({
+        provider: provider === "google" ? provider : CHATGPT_PROVIDER_ID,
+        ...destination,
+      });
       if (!result.error) return;
       setError(result.error.message || fallbackMessage);
     } catch {

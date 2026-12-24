@@ -19,11 +19,14 @@ public class GoogleApiKey(PageSpeed google) : IIntegration
         ],
         [
             new("Google:ApiKey", "API key", Placeholder: "AIza...", Pattern: @"^[A-Za-z0-9_.\-]{30,200}$", PatternHelp: "A Google API key is one long word, usually starting with AIza."),
-        ]) { Recommended = true };
+        ]) { Recommended = true, Rank = 2, Minutes = 5, KeyPage = "https://console.cloud.google.com/apis/credentials" };
+
+    // Not a box to fill in: set by the "use my Google sign-in" button, cleared by Remove.
+    public string[] OlderKeys => ["Google:SpeedBySignIn"];
 
     public async Task<Check> Test(Values values, CancellationToken stop)
     {
-        if (values["Google:ApiKey"] is not { } key) return Check.Bad("Paste the API key first.");
+        if (values["Google:ApiKey"] is not { } key) return values["Google:SpeedBySignIn"] is { } user ? await TestSignIn(user, stop) : Check.Bad("Paste the API key first.");
         var (status, body) = await google.Send(key, "https://chromeuxreport.googleapis.com/v1/records:queryRecord", new { origin = "https://web.dev" }, TimeSpan.FromSeconds(10), stop);
         // 404 only means "no visitor data", which proves the key was let in.
         if (status is not (HttpStatusCode.OK or HttpStatusCode.NotFound))
@@ -36,5 +39,22 @@ public class GoogleApiKey(PageSpeed google) : IIntegration
         catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return Check.Good("Google accepted the key. Speed tests and visitor data are ready."); }
         if (status != HttpStatusCode.OK && PageSpeed.Refusal(status, body, PageSpeed.Psi) is { } refused) return Check.Bad(refused.Message, refused.Fix);
         return Check.Good("Google accepted the key. Speed tests and visitor data are ready.");
+    }
+
+    async Task<Check> TestSignIn(string user, CancellationToken stop)
+    {
+        if (await google.SignInCredential(user) is not { } token) return Check.Bad("The Google sign-in used for speed tests no longer works.", "Connect Google again under This website, or add an API key.");
+        const string works = "Speed tests work with your Google sign-in. Add an API key if you also want real-visitor numbers.";
+        try
+        {
+            var (status, body) = await google.Send(token, PageSpeed.PsiUrl + "?url=https%3A%2F%2Fexample.com&category=SEO", null, TimeSpan.FromSeconds(15), stop);
+            if (status == HttpStatusCode.OK) return Check.Good(works);
+            return PageSpeed.Refusal(status, body, PageSpeed.Psi) switch
+            {
+                { } r when PageSpeed.Why(status, body) == GoogleRefusal.NotEnabled => Check.Bad(r.Message, r.Fix),
+                _ => Check.Bad("Google did not let the sign-in run a speed test.", "Make an API key instead; it takes about five minutes."),
+            };
+        }
+        catch (OperationCanceledException) when (!stop.IsCancellationRequested) { return Check.Good(works); }
     }
 }

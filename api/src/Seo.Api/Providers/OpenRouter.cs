@@ -92,6 +92,7 @@ public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache
     {
         if (!Uri.TryCreate(setup.Url + path, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")) throw new AppError("AUTH_CONFIG_MISSING", "The address of the AI helper is not a web address.");
         var request = new HttpRequestMessage(method, url);
+        if (setup.Provider.Id == "other") request.Options.Set(Crawl.PublicWeb.OnlyPublic, true);
         // A key saved for another choice must not go to a program on this computer.
         if (setup.Key is { } key && !setup.Provider.Local) request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
         return request;

@@ -36,8 +36,16 @@ export function Preview({ projectId, url, setUrl }: ToolProps) {
 
 let canvas: CanvasRenderingContext2D | null = null;
 
+/** How wide Google would draw the text, about. Null where the browser can't measure. */
+export function pixels(text: string, size: number) {
+  canvas ??= document.createElement("canvas").getContext("2d");
+  if (!canvas) return null;
+  canvas.font = `${size}px Arial, sans-serif`;
+  return Math.round(canvas.measureText(text).width);
+}
+
 /** Cuts text where it stops fitting, the way Google does. The widths are the trade's rule of thumb. */
-function cut(text: string, size: number, max: number) {
+export function cut(text: string, size: number, max: number) {
   canvas ??= document.createElement("canvas").getContext("2d");
   if (!canvas) return { text, cut: false };
   canvas.font = `${size}px Arial, sans-serif`;
@@ -230,7 +238,7 @@ function PictureNotes({ page, image }: { page: PagePreview; image: string }) {
 }
 
 // The mock-ups keep the colours of the sites they copy, in light and dark.
-function Google({
+export function Google({
   name,
   url,
   title,

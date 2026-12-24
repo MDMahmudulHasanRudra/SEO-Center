@@ -6,6 +6,7 @@ import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
+  GoogleButton,
   TermsAgreementNotice,
   authRedirectSearchSchema,
   useAuthPageState,
@@ -156,8 +157,18 @@ function SignInPage() {
       footer={
         emailOnly ? (
           <p>
-            Need an account? Ask an administrator for an invitation. Forgot your
-            password? Ask your server administrator to reset it.
+            Need an account? Ask an administrator for an invitation.{" "}
+            {signUpStatus.data?.email ? (
+              <Link
+                to="/forgot-password"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                Forgot password?
+              </Link>
+            ) : (
+              "Forgot your password? Ask your server administrator to reset it."
+            )}
           </p>
         ) : isHostedMode ? (
           <div
@@ -225,6 +236,7 @@ function SignInPage() {
         </>
       ) : (
         <form.AppForm>
+          {emailOnly ? <GoogleButton redirectTo={redirectTo} /> : null}
           <form.Form className="space-y-4">
             <form.AppField name="email">
               {(field) => (

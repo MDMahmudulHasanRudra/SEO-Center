@@ -32,6 +32,7 @@ public class SearchConsoleRanks(SeoDb db, SearchConsole console, IBackgroundJobC
     [AutomaticRetry(Attempts = 0)]
     public async Task Sync(string projectId)
     {
+        if (!await db.Projects.AnyAsync(p => p.Id == projectId)) return;
         await db.Database.ExecuteSqlAsync($"insert into free_rank_sync (project_id) values ({projectId}) on conflict do nothing");
         try
         {
@@ -45,6 +46,7 @@ public class SearchConsoleRanks(SeoDb db, SearchConsole console, IBackgroundJobC
         }
         catch (Exception e)
         {
+            if (!await db.Projects.AnyAsync(p => p.Id == projectId)) return;
             log.LogError(e, "Search Console ranks failed for project {Project}", projectId);
             await Finish(projectId, "Something went wrong while reading Search Console. It is tried again later.");
         }

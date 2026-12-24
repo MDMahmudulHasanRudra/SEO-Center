@@ -7,6 +7,7 @@ public class Renderer(IConfiguration config, PublicWeb web, ILogger<Renderer> lo
 {
     readonly SemaphoreSlim starting = new(1), pages = new(2);
     IBrowser? browser;
+    BrowserProxy? proxy;
 
     string? BrowserPath => new[]
     {
@@ -23,7 +24,10 @@ public class Renderer(IConfiguration config, PublicWeb web, ILogger<Renderer> lo
         {
             if (browser is { IsConnected: true }) return browser;
             // Containers run as root without user namespaces, where Chromium's own sandbox cannot start.
-            var arguments = config.GetValue<bool>("Crawler:NoSandbox") ? new[] { "--no-sandbox", "--disable-dev-shm-usage" } : [];
+            proxy ??= new BrowserProxy(web);
+            // All traffic goes through our own proxy, loopback included, and WebRTC may not go around it.
+            string[] arguments = [$"--proxy-server=http://{proxy.Address}", "--proxy-bypass-list=<-loopback>", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                .. config.GetValue<bool>("Crawler:NoSandbox") ? new[] { "--no-sandbox", "--disable-dev-shm-usage" } : []];
             return browser = await Puppeteer.LaunchAsync(new LaunchOptions { ExecutablePath = BrowserPath, Headless = true, Args = arguments });
         }
         finally { starting.Release(); }
@@ -78,5 +82,5 @@ public class Renderer(IConfiguration config, PublicWeb web, ILogger<Renderer> lo
         finally { pages.Release(); }
     }
 
-    public async ValueTask DisposeAsync() { if (browser is not null) await browser.DisposeAsync(); }
+    public async ValueTask DisposeAsync() { if (browser is not null) await browser.DisposeAsync(); proxy?.Dispose(); }
 }

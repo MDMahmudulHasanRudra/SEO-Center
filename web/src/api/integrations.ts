@@ -28,6 +28,10 @@ export type Integration = {
   costNote: string;
   steps: { text: string; url: string | null; urlLabel: string | null }[];
   recommended: boolean;
+  /** Its place in the free setup, or null. */
+  rank: number | null;
+  minutes: number | null;
+  keyPage: string | null;
   fields: IntegrationField[];
   status: IntegrationStatus;
   /** What the last test said. */
@@ -56,3 +60,20 @@ export const testIntegration = fn<
 export const removeIntegration = fn<{ id: string }, Integration>(
   "integrations/remove",
 );
+
+/** Choices come back when the pasted key could belong to more than one service. */
+export const quickConnect = fn<
+  { text: string; choice?: string },
+  TestResult & {
+    choices?: { id: string; label: string; replaces: boolean }[];
+    item?: Integration;
+  }
+>("integrations/quick");
+export const startOpenRouter = fn<
+  { back: string },
+  { ok: boolean; message: string; url: string | null }
+>("integrations/openrouter");
+export const speedSignIn = fn<
+  Record<string, never>,
+  TestResult & { item?: Integration }
+>("integrations/speedSignIn");

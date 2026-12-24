@@ -108,6 +108,8 @@ public class FakeGoogle : HttpMessageHandler
     public List<string> Asked { get; } = [];
     /// <summary>What Google calls a consent the person gave.</summary>
     public bool Revoked { get; set; }
+    /// <summary>What the next ID token says, when a test cares.</summary>
+    public object? Claims { get; set; }
     protected override void Dispose(bool disposing) { }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
@@ -118,7 +120,7 @@ public class FakeGoogle : HttpMessageHandler
         if (url.Contains("oauth2.googleapis.com/token"))
         {
             if (Revoked || text.Contains("connection-test")) return new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = "invalid_grant" }) };
-            var claims = Convert.ToBase64String(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { iss = "https://accounts.google.com", aud = "client", sub = "g-1", exp = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds() })).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var claims = Convert.ToBase64String(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Claims ?? new { iss = "https://accounts.google.com", aud = "client", sub = "g-1", exp = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds() })).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             return Json(new { access_token = "access", refresh_token = "refresh", expires_in = 3600, id_token = $"h.{claims}.s" });
         }
         if (url.Contains("/revoke")) return Json(new { });

@@ -21,7 +21,7 @@ public class SerpApi(IHttpClientFactory http) : IIntegration
         [
             new("SerpApi:ApiKey", "API key", Placeholder: "The long code from SerpApi"),
             new("SerpApi:MonthlyBudget", "Most checks per month", "text", "250", "Leave empty for 250, the size of the free plan.", false, @"^\d{1,6}$", "A whole number, such as 250."),
-        ]);
+        ]) { Rank = 9, Minutes = 3, KeyPage = "https://serpapi.com/manage-api-key" };
 
     // The account page costs no searches.
     public async Task<Check> Test(Values values, CancellationToken stop)

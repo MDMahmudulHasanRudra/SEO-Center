@@ -16,14 +16,14 @@ public class GoogleSignIn(IHttpClientFactory http) : IIntegration
             new("Turn on both Analytics services: press Enable on each.", "https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com", "Analytics data"),
             new("The second Analytics service.", "https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com", "Analytics admin"),
             new("Fill in the app name and your email, choose External, then press Publish app. Without publishing, Google signs you out every 7 days.", "https://console.cloud.google.com/auth/overview", "Set up the sign-in screen"),
-            new("Create a client of type Web application. Under Authorized redirect URIs, add both addresses shown below.", "https://console.cloud.google.com/auth/clients", "Create the client"),
+            new("Create a client of type Web application. Under Authorized redirect URIs, add all the addresses shown below.", "https://console.cloud.google.com/auth/clients", "Create the client"),
             new("Copy the Client ID and Client secret into the boxes here."),
             new("Later, when you connect your account, Google may say the app is not verified. It is your own app: choose Advanced, then Continue."),
         ],
         [
             new("Google:ClientId", "Client ID", "text", "123456-abc.apps.googleusercontent.com", Pattern: @"^[\w-]+\.apps\.googleusercontent\.com$", PatternHelp: "A client ID ends with .apps.googleusercontent.com."),
             new("Google:ClientSecret", "Client secret", Placeholder: "GOCSPX-..."),
-        ]) { Recommended = true };
+        ]) { Recommended = true, Rank = 3, Minutes = 10, KeyPage = "https://console.cloud.google.com/auth/clients" };
 
     // A made-up code: Google checks the client first, so the kind of refusal tells whether the client is right.
     public async Task<Check> Test(Values values, CancellationToken stop)

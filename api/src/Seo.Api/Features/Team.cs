@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Net;
+using System.Net.Mail;
 using Microsoft.EntityFrameworkCore;
 using Seo.Api.Auth;
 using Seo.Api.Core;
@@ -7,7 +9,7 @@ using Seo.Api.Data.Entities;
 
 namespace Seo.Api.Features;
 
-public class Team(SeoDb db, CallerService caller)
+public class Team(SeoDb db, CallerService caller, Mailer mail, AppAddress address, ILogger<Team> log)
 {
     public record OrganizationInput([Required, MinLength(1)] string OrganizationId);
     public record ProjectInput([Required, MinLength(1)] string ProjectId);
@@ -88,7 +90,10 @@ public class Team(SeoDb db, CallerService caller)
         await db.Invitations.Where(i => i.OrganizationId == ctx.OrganizationId && i.Email == email && i.Status == "pending")
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, "canceled"));
         var now = Clock.Now();
-        if (await db.Invitations.CountAsync(i => i.OrganizationId == ctx.OrganizationId && i.Status == "pending" && i.ExpiresAt > now) >= 20)
+        var yesterday = now.AddDays(-1);
+        // The second limit keeps "Resend" from becoming a way to fill someone's inbox.
+        if (await db.Invitations.CountAsync(i => i.OrganizationId == ctx.OrganizationId && i.Status == "pending" && i.ExpiresAt > now) >= 20
+            || await db.Invitations.CountAsync(i => i.OrganizationId == ctx.OrganizationId && i.CreatedAt > yesterday) >= 50)
             throw new AppError("RATE_LIMITED");
         var invitation = new Invitation
         {
@@ -97,9 +102,27 @@ public class Team(SeoDb db, CallerService caller)
         };
         db.Invitations.Add(invitation);
         await db.SaveChangesAsync();
-        // No email transport: the inviter passes the link on.
-        var origin = http.Request.Headers.Origin.FirstOrDefault() ?? $"{http.Request.Scheme}://{http.Request.Host}";
-        return new { InvitationId = invitation.Id, InviteUrl = $"{origin}/accept-invitation/{invitation.Id}" };
+        var home = await address.For(ctx.UserId) ?? $"{http.Request.Scheme}://{http.Request.Host}";
+        var url = $"{home}/accept-invitation/{invitation.Id}";
+        // When it was not emailed, the inviter passes the link on.
+        return new { InvitationId = invitation.Id, InviteUrl = url, EmailSent = await SendInvitation(ctx, email, url) };
+    }
+
+    async Task<bool> SendInvitation(Ctx ctx, string email, string url)
+    {
+        if (!mail.Configured) return false;
+        var team = await db.Organizations.Where(o => o.Id == ctx.OrganizationId).Select(o => o.Name).SingleAsync();
+        try
+        {
+            await mail.Send(email, $"Join {team.ReplaceLineEndings(" ")} on SEO Center",
+                $"<p>{WebUtility.HtmlEncode(ctx.UserEmail)} invited you to {WebUtility.HtmlEncode(team)} on SEO Center.</p><p><a href=\"{url}\">Accept the invitation</a></p><p>Sign up with this email address, {WebUtility.HtmlEncode(email)}. The link works for 7 days. If you don't know the sender, ignore this email.</p>");
+            return true;
+        }
+        catch (Exception e) when (e is SmtpException or FormatException or OperationCanceledException)
+        {
+            log.LogWarning(e, "An invitation email was not sent");
+            return false;
+        }
     }
 
     [Rpc("organization/setMemberAccess", Scope.User)]

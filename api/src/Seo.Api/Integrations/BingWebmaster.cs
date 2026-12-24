@@ -13,7 +13,7 @@ public class BingWebmaster(Bing bing) : IIntegration
             new("Press Settings (the gear, top right), then API Access. The first time, accept the terms."),
             new("Choose API Key, then Generate API Key. Copy it and paste it here."),
         ],
-        [new("Bing:ApiKey", "Bing API key", Placeholder: "The key from API Access", Pattern: @"^\s*[A-Za-z0-9_-]{16,128}\s*$", PatternHelp: "A Bing API key is one long run of letters and numbers, without spaces.")]);
+        [new("Bing:ApiKey", "Bing API key", Placeholder: "The key from API Access", Pattern: @"^\s*[A-Za-z0-9_-]{16,128}\s*$", PatternHelp: "A Bing API key is one long run of letters and numbers, without spaces.")]) { Rank = 5, Minutes = 5, KeyPage = "https://www.bing.com/webmasters" };
 
     public async Task<Check> Test(Values values, CancellationToken stop)
     {

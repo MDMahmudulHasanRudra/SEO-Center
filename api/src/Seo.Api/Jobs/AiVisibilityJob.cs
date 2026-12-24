@@ -45,6 +45,7 @@ public class AiVisibilityJob(SeoDb db, AiCollector collector, AiVisibility track
         }
         catch (Exception e)
         {
+            if (!await db.AiRuns.AnyAsync(r => r.Id == runId)) { log.LogInformation("AI visibility run {Run} was deleted while it ran", runId); return; }
             log.LogError(e, "AI visibility run {Run} failed", runId);
             await db.AiObservations.Where(o => o.RunId == runId && o.Status == "pending").ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, "failed").SetProperty(o => o.Error, "INTERNAL_ERROR"));
             await Close(runId);
@@ -82,6 +83,13 @@ public class AiVisibilityJob(SeoDb db, AiCollector collector, AiVisibility track
 
     [AutomaticRetry(Attempts = 2)]
     public async Task Collect(string runId)
+    {
+        try { await ReadAnswers(runId); }
+        // The project was deleted while the answers were read: nothing to keep, nothing to try again.
+        catch (Exception) when (!db.AiRuns.Any(r => r.Id == runId)) { log.LogInformation("AI visibility run {Run} was deleted while it ran", runId); }
+    }
+
+    async Task ReadAnswers(string runId)
     {
         if (await Open(runId) is not { } run || await cache.Get<State>(StateKey(runId)) is not { } state) { await Close(runId); return; }
         var age = DateTime.UtcNow - Schedule.Parse(run.CreatedAt);

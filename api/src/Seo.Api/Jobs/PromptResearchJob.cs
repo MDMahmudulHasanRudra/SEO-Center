@@ -27,7 +27,7 @@ public class PromptResearchJob(SeoDb db, OpenRouter model, AiCollector collector
     public async Task Run(string key, string projectId, string context)
     {
         if (await cache.Get<State>(key) is not { } state) return;
-        var project = await db.Projects.AsNoTracking().SingleAsync(p => p.Id == projectId);
+        if (await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.Id == projectId) is not { } project) return;
         CostScope.Current = new Ctx("system", "", project.OrganizationId, "owner", project);
         try
         {

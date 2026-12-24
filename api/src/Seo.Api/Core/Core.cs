@@ -19,12 +19,12 @@ public class AppError(string code, string? message = null) : Exception(message ?
     {
         "UNAUTHENTICATED" => 401,
         "PAYMENT_REQUIRED" or "INSUFFICIENT_CREDITS" => 402,
-        "FORBIDDEN" => 403,
+        "FORBIDDEN" or "NO_TEAM" => 403,
         "NOT_FOUND" => 404,
         "CONFLICT" or "AUDIT_ALREADY_RUNNING" => 409,
         "VALIDATION_ERROR" or "UNKNOWN_LOCATION" or "AI_VISIBILITY_ERROR" => 400,
         "RATE_LIMITED" => 429,
-        "UPSTREAM_UNAVAILABLE" or "DATAFORSEO_AUTH_FAILED" => 502,
+        "UPSTREAM_UNAVAILABLE" or "DATAFORSEO_AUTH_FAILED" => 502, "AUTH_CONFIG_MISSING" => 424,
         // Codes like gsc_reconnect_required or ga4_quota_exhausted: an outside service, not a fault here.
         [>= 'a' and <= 'z', ..] => 424,
         _ => 500,
@@ -193,8 +193,8 @@ public class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddleware> log)
         catch (Exception e) when (!http.Response.HasStarted)
         {
             var error = e as AppError ?? (e is JsonException or BadHttpRequestException ? AppError.Invalid(e.Message) : null);
-            if (error is null) log.LogError(e, "Unhandled error on {Path}", http.Request.Path);
-            else log.LogInformation("{Path} -> {Code}: {Message}", http.Request.Path, error.Code, error.Message);
+            if (error is null) log.LogError(e, "Unhandled error on {Path}", WebSecurity.SafePath(http.Request.Path));
+            else log.LogInformation("{Path} -> {Code}: {Message}", WebSecurity.SafePath(http.Request.Path), error.Code, error.Message);
             http.Response.StatusCode = error?.Status ?? 500;
             await http.Response.WriteAsJsonAsync(new { code = error?.Code ?? "INTERNAL_ERROR", message = error?.Message ?? "Something went wrong" });
         }

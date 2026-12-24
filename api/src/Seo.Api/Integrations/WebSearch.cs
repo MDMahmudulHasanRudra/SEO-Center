@@ -26,7 +26,7 @@ public class WebSearch(IHttpClientFactory http) : IIntegration
         [
             new("WebSearch:Provider", "Search service", "select", Choices: [new("tavily", "Tavily"), new("exa", "Exa")], Default: "tavily"),
             new("WebSearch:ApiKey", "API key"),
-        ]);
+        ]) { Rank = 8, Minutes = 3, KeyPage = "https://app.tavily.com" };
 
     static readonly Dictionary<string, int> Days = new() { ["last_24_hours"] = 1, ["last_week"] = 7, ["last_month"] = 31, ["last_year"] = 365 };
 

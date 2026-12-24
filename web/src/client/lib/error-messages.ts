@@ -28,6 +28,7 @@ const STANDARD_MESSAGES: Record<ErrorCode, string> = {
   AUDIT_RENDERING_UNAVAILABLE:
     "Reading pages built with JavaScript isn't available on this computer. Turn that option off and try again.",
   FORBIDDEN: "You do not have access to this resource.",
+  NO_TEAM: "You are not in a team. Ask an administrator to invite you.",
   NOT_FOUND: "The requested resource was not found.",
   AUDIT_CAPACITY_REACHED:
     "You've reached audit capacity for your account. Delete old audits from your projects to start a new one.",

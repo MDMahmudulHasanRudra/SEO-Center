@@ -62,12 +62,26 @@ public class SiteAuditJob(SeoDb db, Cache cache, FileStore files, PublicWeb web,
         }
         catch (Exception e)
         {
+            // Deleted while we worked on it: nothing to report, nothing to try again.
+            if (!await db.Audits.AnyAsync(a => a.Id == auditId))
+            {
+                log.LogInformation("Audit {Audit} was deleted while it ran", auditId);
+                await files.DeletePrefix($"site-audit/{audit.ProjectId}/{auditId}/");
+                await CleanUp(auditId);
+                return;
+            }
             log.LogError(e, "Audit {Audit} failed", auditId);
             var code = e is AppError known ? known.Code.ToLowerInvariant() : e is DbUpdateException or Npgsql.NpgsqlException ? "db_error" : "unknown";
             await db.Audits.Where(a => a.Id == auditId && a.Status == "running").ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, "failed").SetProperty(a => a.ErrorCode, code)
                 .SetProperty(a => a.ErrorDetail, e.Message.Length > 500 ? e.Message[..500] : e.Message).SetProperty(a => a.FailedPhase, a => a.CurrentPhase).SetProperty(a => a.CompletedAt, Clock.NowIso()));
             await CleanUp(auditId);
         }
+    }
+
+    /// <summary>Ends the run before it asks a site or a paid service anything more for a deleted audit.</summary>
+    async Task StopIfDeleted(string auditId)
+    {
+        if (!await db.Audits.AnyAsync(a => a.Id == auditId)) throw new OperationCanceledException("The audit was deleted.");
     }
 
     Task Save(string id, State state) => cache.Set(StateKey(id), state, TimeSpan.FromDays(3));
@@ -203,6 +217,7 @@ public class SiteAuditJob(SeoDb db, Cache cache, FileStore files, PublicWeb web,
             foreach (var pair in batch.Chunk(2))
             {
                 if (pause is not null || state.Stopped is not null) break;
+                await StopIfDeleted(audit.Id);
                 var before = DateTime.UtcNow;
                 foreach (var (page, wait) in await Task.WhenAll(pair.Select(n => Visit(n, config, access))))
                 {
@@ -335,6 +350,7 @@ public class SiteAuditJob(SeoDb db, Cache cache, FileStore files, PublicWeb web,
         await db.SaveChangesAsync();
         foreach (var batch in sample.SelectMany(p => new[] { "mobile", "desktop" }.Select(s => (Page: p, Strategy: s))).Where(x => !finished.Contains($"{x.Page.Id}:{x.Strategy}")).Chunk(speed.Source() == "google" ? 3 : 6))
         {
+            await StopIfDeleted(audit.Id);
             foreach (var (page, strategy, report, error) in await Task.WhenAll(batch.Select(async x =>
             {
                 try { return (x.Page, x.Strategy, Report: (JsonReport?)await speed.Run(x.Page.Url, x.Strategy), Error: (string?)null); }

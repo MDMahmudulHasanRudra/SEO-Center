@@ -30,7 +30,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
             new("Ai:Model", "Model (optional)", "text", "default", "Leave empty for the usual model. Type default to go back to it.", false),
             new("Ai:BaseUrl", "Server address", "text", "http://host.docker.internal:11434/v1", "Only for AI on this computer and Other. Ollama and LM Studio are found by themselves.", false,
                 @"^https?://\S+$", "The address starts with http:// or https://."),
-        ]) { Recommended = true };
+        ]) { Recommended = true, Rank = 1, Minutes = 2, KeyPage = "https://aistudio.google.com/apikey" };
 
     public string[] OlderKeys => ["OpenRouter:ApiKey", "OpenRouter:Model", "OpenRouter:BaseUrl"];
 
@@ -93,6 +93,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
     async Task<(int, string)> Ask(AiSetup setup, string path, JsonObject? body, CancellationToken stop)
     {
         using var request = new HttpRequestMessage(body is null ? HttpMethod.Get : HttpMethod.Post, setup.Url + path);
+        if (setup.Provider.Id == "other") request.Options.Set(PublicWeb.OnlyPublic, true);
         if (body is not null) request.Content = JsonContent.Create(body);
         if (setup.Key is { } key && !setup.Provider.Local) request.Headers.TryAddWithoutValidation("Authorization", "Bearer " + key);
         using var response = await http.CreateClient("openrouter").SendAsync(request, stop);

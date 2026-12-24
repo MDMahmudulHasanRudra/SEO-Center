@@ -22,27 +22,27 @@ const inviteSchema = z.object({
 export function inviteErrorMessage(error: Error) {
   const code = getErrorCode(error);
   if (code === "RATE_LIMITED") {
-    return "Invitation limit reached for today. Try again tomorrow.";
-  }
-  if (code === "UPSTREAM_UNAVAILABLE") {
-    return "The invitation was saved but the email couldn't be sent. Use Resend in a moment to retry.";
+    return "Too many invitations are waiting or were sent today. Cancel one, or try again tomorrow.";
   }
   return "We couldn't send that invitation.";
 }
 
-// Without an email transport (the standalone Docker edition) the server hands
-// back the invitation link for the inviter to pass on; with one, it was sent.
+// When the invitation could not be emailed, or email isn't connected, the
+// inviter gets the link to pass on.
 export function announceInvitation(
-  result: { invitationId: string; inviteUrl?: string },
+  result: { invitationId: string; inviteUrl?: string; emailSent?: boolean },
   sentMessage: string,
 ) {
-  if (!result.inviteUrl) {
+  if (result.emailSent || !result.inviteUrl) {
     toast.success(sentMessage);
     return;
   }
   const inviteUrl = result.inviteUrl;
   void copyText(inviteUrl).then(
-    () => toast.success("Invitation link copied"),
+    () =>
+      toast.success("Invitation link copied", {
+        description: "It was not emailed. Send the link to them yourself.",
+      }),
     () =>
       toast.success("Invitation link", {
         description: inviteUrl,
@@ -59,7 +59,7 @@ export function InviteTeammateModal({
   onInvited: () => void;
 }) {
   // Server function (not authClient.inviteMember): it enforces the daily send
-  // limits and fails visibly when the invite email doesn't send.
+  // limits and says whether the email went out.
   const inviteMutation = useMutation({
     mutationFn: (data: { email: string; projectIds: string[] | null }) =>
       sendTeamInvitation({ data }),
@@ -77,7 +77,6 @@ export function InviteTeammateModal({
       } else {
         toast.error(inviteErrorMessage(error));
       }
-      // An email-send failure still creates the pending row — show it.
       onInvited();
     },
   });
@@ -99,7 +98,9 @@ export function InviteTeammateModal({
     <GlassDialog
       title="Invite a teammate"
       description={
-        sharesLink ? "You'll get a link to share with them." : undefined
+        sharesLink
+          ? "We email the invitation. If email isn't connected, you get a link to share."
+          : undefined
       }
       busy={inviteMutation.isPending}
       onClose={onClose}

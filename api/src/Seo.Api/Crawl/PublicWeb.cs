@@ -22,23 +22,51 @@ public class PublicWeb
         client = new(new SocketsHttpHandler
         {
             AllowAutoRedirect = false, UseCookies = false, UseProxy = false, AutomaticDecompression = DecompressionMethods.All, PooledConnectionLifetime = TimeSpan.FromMinutes(2),
-            MaxResponseHeadersLength = 64, ConnectTimeout = TimeSpan.FromSeconds(10), ConnectCallback = Connect,
+            MaxResponseHeadersLength = 64, ConnectTimeout = TimeSpan.FromSeconds(10),
+            ConnectCallback = (context, stop) => Open(context.DnsEndPoint.Host, context.DnsEndPoint.Port, stop),
         }) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
-    async ValueTask<Stream> Connect(SocketsHttpConnectionContext context, CancellationToken stop)
+    /// <summary>Looking a name up and opening the socket. Tests replace these, so nothing real is ever reached.</summary>
+    public Func<string, CancellationToken, Task<IPAddress[]>> Resolve { get; set; } = Dns.GetHostAddressesAsync;
+    public Func<IPEndPoint, CancellationToken, ValueTask<Stream>> Dial { get; set; } = Connect;
+
+    /// <summary>Looks the name up once and connects to an address that passed the check, never to the name again.</summary>
+    public ValueTask<Stream> Open(string host, int port, CancellationToken stop) => Open(host, port, allowPrivate, stop);
+
+    async ValueTask<Stream> Open(string host, int port, bool any, CancellationToken stop)
     {
-        var addresses = (await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, stop)).Where(a => allowPrivate || IsPublic(a)).OrderBy(a => a.AddressFamily == AddressFamily.InterNetworkV6).ToArray();
+        var addresses = (await Resolve(host.Trim('[', ']'), stop)).Where(a => any || IsPublic(a)).OrderBy(a => a.AddressFamily == AddressFamily.InterNetworkV6).ToArray();
         if (addresses.Length == 0) throw new AppError("CRAWL_TARGET_BLOCKED", "This address is not on the public internet.");
         for (var i = 0; ; i++)
         {
-            var socket = new Socket(addresses[i].AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-            try { await socket.ConnectAsync(addresses[i], context.DnsEndPoint.Port, stop); return new NetworkStream(socket, ownsSocket: true); }
+            try { return await Dial(new IPEndPoint(addresses[i], port), stop); }
             // One of a site's addresses can be down, or IPv6 missing here; the next may answer.
-            catch (SocketException) when (i < addresses.Length - 1) { socket.Dispose(); }
-            catch { socket.Dispose(); throw; }
+            catch (SocketException) when (i < addresses.Length - 1) { }
         }
     }
+
+    static async ValueTask<Stream> Connect(IPEndPoint to, CancellationToken stop)
+    {
+        var socket = new Socket(to.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        try { await socket.ConnectAsync(to, stop); return new NetworkStream(socket, ownsSocket: true); }
+        catch { socket.Dispose(); throw; }
+    }
+
+    /// <summary>Marks a request whose address a person typed, so it may only reach the public internet.</summary>
+    public static readonly HttpRequestOptionsKey<bool> OnlyPublic = new("only-public");
+
+    /// <summary>For a client that also talks to programs on this computer: the marked requests are checked like any other fetch.</summary>
+    public HttpMessageHandler ForTypedAddresses() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        ConnectCallback = (context, stop) =>
+        {
+            // A different host here is the server's own outgoing proxy, not the typed address.
+            var typed = context.InitialRequestMessage.Options.TryGetValue(OnlyPublic, out var marked) && marked && context.InitialRequestMessage.RequestUri?.IdnHost == context.DnsEndPoint.Host.Trim('[', ']');
+            return Open(context.DnsEndPoint.Host, context.DnsEndPoint.Port, !typed || allowPrivate, stop);
+        },
+    };
 
     public static bool IsPublic(IPAddress address)
     {
@@ -46,7 +74,9 @@ public class PublicWeb
         var b = address.GetAddressBytes();
         if (address.AddressFamily == AddressFamily.InterNetwork)
             return !(b[0] is 0 or 10 or 127 or >= 224 || b[0] == 169 && b[1] == 254 || b[0] == 172 && b[1] is >= 16 and <= 31 || b[0] == 192 && b[1] == 168
-                || b[0] == 100 && b[1] is >= 64 and <= 127 || b[0] == 198 && b[1] is 18 or 19 || b[0] == 192 && b[1] == 0 && b[2] == 0);
+                || b[0] == 100 && b[1] is >= 64 and <= 127 || b[0] == 198 && b[1] is 18 or 19 || b[0] == 192 && b[1] == 0 && b[2] == 0
+                // Azure's own service address: it looks public and answers only inside their network.
+                || b is [168, 63, 129, 16]);
         // Global unicast only, and not the ranges that wrap an IPv4 address (6to4, Teredo).
         return (b[0] & 0xe0) == 0x20 && !(b[0] == 0x20 && b[1] == 0x02) && !(b[0] == 0x20 && b[1] == 0x01 && b[2] == 0 && b[3] == 0);
     }
@@ -55,7 +85,7 @@ public class PublicWeb
     public async Task<bool> HostIsPublic(string host)
     {
         if (allowPrivate) return true;
-        try { var found = await Dns.GetHostAddressesAsync(host.Trim('[', ']')); return found.Length > 0 && found.All(IsPublic); }
+        try { var found = await Resolve(host.Trim('[', ']'), default); return found.Length > 0 && found.All(IsPublic); }
         catch (SocketException) { return false; }
     }
 
@@ -67,7 +97,7 @@ public class PublicWeb
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) || uri.Host == "") throw AppError.Invalid("Enter a valid website address.");
         if (uri.UserInfo != "") throw AppError.Invalid("Remove credentials from the start URL.");
         IPAddress[] found;
-        try { found = await Dns.GetHostAddressesAsync(uri.IdnHost); }
+        try { found = await Resolve(uri.IdnHost, default); }
         catch (SocketException) { throw AppError.Invalid($"We couldn't find {uri.Host}. Check the spelling."); }
         if (!allowPrivate && !found.Any(IsPublic)) throw new AppError("CRAWL_TARGET_BLOCKED");
         return uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);

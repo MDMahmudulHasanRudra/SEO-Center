@@ -1,0 +1,6 @@
+# Caddy takes the domain from DOMAIN in .env, gets a certificate for it and renews it by itself.
+# Ports 80 and 443 must reach this server from the internet, and DOMAIN must point at this server.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}

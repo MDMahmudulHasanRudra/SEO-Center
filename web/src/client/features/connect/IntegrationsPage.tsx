@@ -14,8 +14,12 @@ import {
   WorkspacePage,
 } from "@/client/features/settings/optic/layout";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import { SystemHealth } from "@/client/features/system-health/SystemHealth";
 import { ConnectCard, useConnection } from "./ConnectCard";
 import { ConnectDialog } from "./ConnectDialog";
+import { FreeSetup } from "./FreeSetup";
+import { useOpenRouterReturn } from "./OneClick";
+import { QuickConnect } from "./QuickConnect";
 import { integrationsQuery, isConnected, summaryLine } from "./connect";
 import { CostBadge, StatusLine } from "./parts";
 
@@ -33,6 +37,7 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
   const query = useQuery(integrationsQuery);
   const [openId, setOpenId] = useState<string | null>(null);
   const loaded = !!query.data;
+  useOpenRouterReturn();
 
   // Old deep links (#analytics) land below cards that arrive later.
   useEffect(() => {
@@ -53,6 +58,12 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
         </>
       }
     >
+      {query.data?.canManage ? (
+        <>
+          <QuickConnect />
+          <FreeSetup items={query.data.items} onOpen={setOpenId} />
+        </>
+      ) : null}
       {query.data ? (
         GROUPS.map(([group, heading]) => {
           const items = query.data.items.filter((item) => item.group === group);
@@ -94,6 +105,7 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
         </Panel>
       )}
       <ThisWebsite projectId={projectId} />
+      {query.data?.canManage ? <SystemHealth /> : null}
       {openId ? (
         <ConnectDialog id={openId} onClose={() => setOpenId(null)} />
       ) : null}

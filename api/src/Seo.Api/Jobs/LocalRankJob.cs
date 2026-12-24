@@ -107,7 +107,7 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
             if (await Open(checkId) is not { } open) return;
             await Parallel.ForEachAsync(open.Pending, new ParallelOptions { MaxDegreeOfParallelism = Together }, async (w, _) =>
             {
-                if (DateTime.UtcNow > Deadline(open.Check)) return;
+                if (DateTime.UtcNow > Deadline(open.Check) || !await Exists(checkId)) return;
                 try { await Save(open.Tracker, w.PointId, w.ScanId, DataForSeo.Items(await api.Result(Live, Search(open.Tracker, w), true)).ToList()); }
                 catch (Exception e) { log.LogWarning("Local point {Point} failed: {Message}", w.PointId, e.Message); await FailPoint(w.PointId, SearchFailed); }
             });
@@ -125,6 +125,7 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
             var waiting = await cache.Get<Dictionary<string, string>>(StateKey(checkId)) ?? [];
             foreach (var batch in open.Pending.Where(p => !waiting.ContainsKey(p.PointId)).Chunk(100))
             {
+                if (!await Exists(checkId)) return;
                 var posted = await api.PostTasks(Post, batch.Select(w => { var task = JsonNode.Parse(Json.Write(Search(open.Tracker, w)))!.AsObject(); task["tag"] = w.PointId; task["priority"] = 1; return (object)task; }).ToArray());
                 foreach (var (point, task) in posted) waiting[point] = task;
                 await cache.Set(StateKey(checkId), waiting, TimeSpan.FromDays(1));
@@ -191,8 +192,19 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
         await scope.ServiceProvider.GetRequiredService<SeoDb>().LocalRankPoints.Where(p => p.Id == id && p.Status == "pending").ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, "failed").SetProperty(p => p.Error, error));
     }
 
+    /// <summary>Closes a check nothing is working on any more. Saved points stay.</summary>
+    public Task Abandon(string checkId) => Finish(checkId, Stopped, Stopped);
+
+    // Asked from searches running side by side, so it has its own connection.
+    async Task<bool> Exists(string checkId)
+    {
+        using var scope = scopes.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<SeoDb>().LocalRankChecks.AnyAsync(c => c.Id == checkId);
+    }
+
     async Task Break(string checkId, Exception e)
     {
+        if (!await Exists(checkId)) { log.LogInformation("Local check {Check} was deleted while it ran", checkId); return; }
         log.LogError(e, "Local check {Check} stopped", checkId);
         db.ChangeTracker.Clear();
         await Finish(checkId, Stopped, Stopped);

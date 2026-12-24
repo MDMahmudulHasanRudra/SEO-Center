@@ -7,6 +7,7 @@ import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
+  GoogleButton,
   TermsAgreementNotice,
   signUpPlanSearchSchema,
   useAuthPageState,
@@ -319,6 +320,7 @@ function SignUpPage() {
         </>
       ) : (
         <form.AppForm>
+          {standalone ? <GoogleButton redirectTo={redirectTo} /> : null}
           <form.Form className="space-y-4">
             <form.AppField name="email">
               {(field) => (
