@@ -1,27 +1,31 @@
-# Opens pull requests when a package, base image or action has a newer version.
+# Once a month, one pull request with every newer package, base image and action. Security fixes may still come on their own.
 version: 2
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
 updates:
   - package-ecosystem: nuget
     directory: /api/src/Seo.Api
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
   - package-ecosystem: nuget
     directory: /api/tests/Seo.Tests
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
   - package-ecosystem: npm
     directory: /web
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
   - package-ecosystem: docker
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
   - package-ecosystem: docker-compose
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: monthly

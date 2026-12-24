@@ -60,7 +60,8 @@ function AppRouteLayout() {
 
   // Signed in, but removed from the team or not yet accepted into it.
   const team = useQuery({ ...organizationContextQueryOptions(), enabled: ready });
-  if (getErrorCode(team.error) === "NO_TEAM") return <NoTeamPage />;
+  // The first refusal is the answer: do not wait for the query's retries.
+  if (getErrorCode(team.failureReason) === "NO_TEAM") return <NoTeamPage />;
 
   // Until onboarding is known to be done, show a plain spinner, so a user on
   // their way to /onboarding never sees the dashboard flash first. A browser

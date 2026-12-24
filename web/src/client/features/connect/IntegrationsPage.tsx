@@ -160,7 +160,7 @@ function ServiceCard({
             >
               {action}
             </Btn>
-          ) : (
+          ) : item.status === "on" ? null : (
             <span className="text-muted-foreground">Ask an administrator.</span>
           )}
         </div>

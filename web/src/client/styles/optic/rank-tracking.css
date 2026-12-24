@@ -1574,7 +1574,7 @@
     max-height: none;
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 1160px) {
   .o-area-rank-tracking .rt-bar {
     flex-wrap: wrap;
     row-gap: 4px;

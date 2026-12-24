@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Btn, Panel } from "@/client/components/optic";
 import {
@@ -42,7 +43,7 @@ const when = (iso: string | null) =>
         dateStyle: "medium",
         timeStyle: "short",
       })
-    : "Not yet";
+    : "not yet";
 
 const size = (bytes: number) =>
   bytes >= 1e9
@@ -52,6 +53,7 @@ const size = (bytes: number) =>
 /** For workspace admins; the server refuses everyone else. */
 export function SystemHealth() {
   const client = useQueryClient();
+  const [started, setStarted] = useState<string[]>([]);
   const query = useQuery({
     queryKey: key,
     queryFn: (): Promise<Health> => getHealth(),
@@ -59,6 +61,7 @@ export function SystemHealth() {
   const again = useMutation({
     mutationFn: (item: Failure) =>
       retry({ data: { kind: item.kind, id: item.id } }),
+    onSuccess: (_, item) => setStarted((ids) => [...ids, item.id]),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
   const data = query.data;
@@ -70,20 +73,18 @@ export function SystemHealth() {
       description="Whether the work behind the scenes is running. Only admins see this."
     >
       {data ? (
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 gap-4 py-4">
           <p>
             Version {data.version}. Database {size(data.databaseBytes)}. Disk:{" "}
             {size(data.diskFreeBytes)} free of {size(data.diskTotalBytes)}.
-            {data.diskFreeBytes < data.diskTotalBytes * 0.1
+            {data.diskFreeBytes < 5e9
               ? " The disk is almost full: free some space soon."
               : ""}
           </p>
 
           <div className="grid gap-2">
             <h3 className="font-semibold">Failed in the last 7 days</h3>
-            {again.isSuccess ? (
-              <p role="status">Started again.</p>
-            ) : again.isError ? (
+            {again.isError ? (
               <p role="alert">
                 Couldn&apos;t start it again. Open the project and start it
                 there to see why.
@@ -103,7 +104,9 @@ export function SystemHealth() {
                           {when(item.at)}. {item.reason}
                         </p>
                       </div>
-                      {item.canRetry ? (
+                      {started.includes(item.id) ? (
+                        <p role="status">Started again.</p>
+                      ) : item.canRetry ? (
                         <Btn
                           size="sm"
                           pending={again.isPending && again.variables === item}

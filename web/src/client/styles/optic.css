@@ -2661,6 +2661,15 @@ a.o-serp-row:focus-visible .o-ext {
   }
 }
 
+/* Too narrow for the columns that must stay: scroll instead of spilling out. */
+.o-tbl[data-tight] {
+  position: relative;
+  overflow: auto hidden;
+}
+.o-tbl[data-tight] :is(.o-thead, .o-row) {
+  min-width: var(--least);
+}
+
 /* Scroll sideways (DataGrid `scrollX`): every column shows, the header moves
    with the rows, and the first column stays put. The table sits 1px inside
    the panel so pinned cells never cover its edge. */

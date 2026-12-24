@@ -22,11 +22,21 @@ export type GridColumn<T> = {
   sortable?: boolean;
   /** Shown as the header's tooltip: what the metric means. */
   help?: string;
-  /** Hide the column when the table is narrower than this many px. */
+  /**
+   * Hide the column when the table is narrower than this many px. When the
+   * columns still do not fit, the ones with the highest number go first.
+   */
   hideBelow?: number;
   /** The cell while the table loads; a bar sized to the column by default. */
   ghost?: (rowIndex: number) => ReactNode;
 };
+
+/** The least px a track needs: "96px" is 96, "minmax(120px, 1fr)" is 120. */
+const leastWidth = (track: string) =>
+  Number(/^(?:minmax\()?\s*(\d+)px/.exec(track)?.[1] ?? 0);
+
+// Both sides of a row (optic.css, .o-row).
+const ROW_PADDING = 16;
 
 const GHOST_WIDTHS = [62, 48, 56, 70];
 
@@ -129,11 +139,23 @@ export function DataGrid<T>({
     return () => resize.disconnect();
   }, []);
 
-  const visible = scrollX
+  let visible = scrollX
     ? columns
     : columns.filter(
         (column) => !column.hideBelow || width >= column.hideBelow,
       );
+  const needed = () =>
+    ROW_PADDING +
+    (selection ? 36 : 0) +
+    (rowActions ? leastWidth(actionsWidth) : 0) +
+    visible.reduce((sum, column) => sum + leastWidth(column.width), 0);
+  while (!scrollX && needed() > width) {
+    const first = Math.max(...visible.map((column) => column.hideBelow ?? 0));
+    if (first <= 0) break;
+    visible = visible.filter((column) => column.hideBelow !== first);
+  }
+  // Nothing left to hide: the rows keep their size and the table scrolls.
+  const tight = !scrollX && needed() > width;
   const pin = (index: number) => (scrollX && index === 0 ? "o-pin" : undefined);
   const tracks = [
     selection ? "36px" : null,
@@ -182,7 +204,8 @@ export function DataGrid<T>({
           ? (event) => setScrolled(event.currentTarget.scrollLeft > 0)
           : undefined
       }
-      style={cssVars({ "--cols": tracks })}
+      data-tight={tight ? "" : undefined}
+      style={cssVars({ "--cols": tracks, "--least": `${needed()}px` })}
     >
       <div className="o-thead" role="row">
         {selection ? (
