@@ -383,7 +383,7 @@ public class LocalTools(DataForSeo api, Cache cache, LocalSeo local, Settings se
     [Tool("list_business_categories")]
     public async Task<object> Categories(Call call)
     {
-        var all = await cache.GetOrSet("local:business-categories", TimeSpan.FromDays(7), async () => (DataForSeo.First((await api.Get("/v3/business_data/business_listings/categories"))["tasks"])?["result"]).List().Select(r => new Category(r?["category_name"].Text() ?? "", r?["business_count"].Int())).Where(c => c.Name != "").ToList());
+        var all = await cache.GetOrSet(Cache.Key("local:business-categories", "all"), TimeSpan.FromDays(7), async () => (DataForSeo.First((await api.Get("/v3/business_data/business_listings/categories"))["tasks"])?["result"]).List().Select(r => new Category(r?["category_name"].Text() ?? "", r?["business_count"].Int())).Where(c => c.Name != "").ToList());
         var match = all.Where(c => call.Text("query") is not { } q || c.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         return new Answer(new { categories = match.Take(call.Int("limit") ?? 50).Select(c => new { category = c.Name, businessCount = c.Count }), totalCount = match.Count });
     }

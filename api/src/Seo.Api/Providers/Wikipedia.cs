@@ -15,7 +15,7 @@ public class Wikipedia(Suggest polite, Cache cache)
     {
         var wiki = language.Split('-')[0].ToLowerInvariant();
         if (wiki.Length is < 2 or > 3 || !wiki.All(char.IsAsciiLetterLower)) return null;
-        var key = Cache.Key("wikipedia", new { topic, wiki });
+        var key = Cache.Public("wikipedia", new { topic, wiki });
         if (await cache.Get<Kept>(key) is { } kept) return kept.Found;
 
         var search = await polite.Fetch("wikimedia", $"https://{wiki}.wikipedia.org/w/api.php?action=opensearch&search={Uri.EscapeDataString(topic)}&limit=5&namespace=0&format=json", stop);

@@ -171,6 +171,8 @@ public static class CostScope
 {
     static readonly AsyncLocal<Ctx?> Holder = new();
     public static Ctx? Current { get => Holder.Value; set => Holder.Value = value; }
+    /// <summary>For work nobody is waiting for. Set it in the method that does the work: a value set inside an awaited method is gone when that returns.</summary>
+    public static Ctx For(string organizationId, Data.Entities.Project? project = null) => new("system", "", organizationId, "owner", project);
 
     /// <summary>Adds up what lookups cost while one chat reply is written.</summary>
     public class Meter { public double Usd; }

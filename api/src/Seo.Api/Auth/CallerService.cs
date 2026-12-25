@@ -8,7 +8,7 @@ using Seo.Api.Data.Entities;
 namespace Seo.Api.Auth;
 
 /// <summary>Sessions, organizations and project access: who a request is, and what it may open.</summary>
-public class CallerService(SeoDb db)
+public class CallerService(SeoDb db, IConfiguration config, Integrations.SettingsStore settings)
 {
     public const string Cookie = "seo_session";
     static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
@@ -23,7 +23,7 @@ public class CallerService(SeoDb db)
             Id = Guid.NewGuid().ToString(), UserId = user.Id, Token = Hash(token),
             CreatedAt = Clock.Now(), UpdatedAt = Clock.Now(), ExpiresAt = Clock.Now() + Lifetime,
             IpAddress = http.Connection.RemoteIpAddress?.ToString(), UserAgent = http.Request.Headers.UserAgent,
-            ActiveOrganizationId = await PickOrganization(user),
+            ActiveOrganizationId = await PickOrganization(user, false),
         };
         db.Sessions.Add(session);
         await db.SaveChangesAsync();
@@ -59,7 +59,7 @@ public class CallerService(SeoDb db)
         var role = await RoleIn(session.UserId, session.ActiveOrganizationId);
         if (role is null)
         {
-            session.ActiveOrganizationId = await PickOrganization(session.User);
+            session.ActiveOrganizationId = await PickOrganization(session.User, true);
             await db.SaveChangesAsync();
             role = await RoleIn(session.UserId, session.ActiveOrganizationId) ?? throw new AppError("NO_TEAM");
         }
@@ -91,27 +91,39 @@ public class CallerService(SeoDb db)
         return db.Invitations.AnyAsync(i => i.Email.ToLower() == address && i.Status == "pending" && i.ExpiresAt > now);
     }
 
-    // Last used if still a member, else most recently joined. Only the very first person gets a new one: everybody
-    // else is let in by an invitation, and someone removed from the team must not go on spending the server's keys
-    // from an organization of their own.
-    async Task<string?> PickOrganization(User user)
+    /// <summary>
+    /// Last used if still a member, else most recently joined. The very first person gets a new team, which runs the server.
+    /// Anybody else gets a team of their own only while the server is open for sign-up, and only once they open the app:
+    /// someone who came with an invitation joins that team first. It starts empty and with none of the server's keys.
+    /// </summary>
+    async Task<string?> PickOrganization(User user, bool opening)
     {
         if (await RoleIn(user.Id, user.LastActiveOrganizationId) is not null) return user.LastActiveOrganizationId;
-        var newest = await db.Members.Where(m => m.UserId == user.Id).OrderByDescending(m => m.CreatedAt)
-            .Select(m => m.OrganizationId).FirstOrDefaultAsync();
-        if (newest is not null) return newest;
-        if (await db.Organizations.AnyAsync()) return null;
+        Task<string?> Newest() => db.Members.Where(m => m.UserId == user.Id).OrderByDescending(m => m.CreatedAt).Select(m => m.OrganizationId).FirstOrDefaultAsync();
+        bool MayStart(bool first) => first || opening && Features.ServerSettings.OpenSignUp(config);
+        if (await Newest() is { } newest) return newest;
+        if (!MayStart(!await db.Organizations.AnyAsync())) return null;
 
+        // A page asks several things at once, so only one of them may make the team.
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlRawAsync("select pg_advisory_xact_lock(7261)");
+        if (await Newest() is { } made) return made;
+        var first = !await db.Organizations.AnyAsync();
+        if (!MayStart(first)) return null;
         var organization = new Organization
         {
             Id = Guid.NewGuid().ToString(), Name = $"{user.Name}'s organization", Slug = $"org-{user.Id}", CreatedAt = Clock.Now(),
         };
+        // A person who left an earlier team of their own may start another.
+        if (await db.Organizations.AnyAsync(o => o.Slug == organization.Slug)) organization.Slug = "org-" + organization.Id;
         db.Organizations.Add(organization);
         db.Members.Add(new Member
         {
             Id = Guid.NewGuid().ToString(), OrganizationId = organization.Id, UserId = user.Id, Role = "owner", CreatedAt = Clock.Now(),
         });
         await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        if (first) await settings.Claim(organization.Id);
         return organization.Id;
     }
 }

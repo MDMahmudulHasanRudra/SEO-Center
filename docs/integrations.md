@@ -8,9 +8,10 @@ The Integrations page is grouped as: start, google, ai, data, alerts and advance
 
 - **Save.** `integrations/save` checks the typed values first (`Pattern`, then the test). A failed test does not save unless the person chooses "save anyway". A passed test saves the values, plus anything the test found (for example the Telegram chat id).
 - **Test.** `integrations/test` runs the test again on the saved values. The result is kept in `integration_checks`.
-- **Recheck.** Every 6 hours (cron `23 */6 * * *`, `Integrations/IntegrationsPage.cs`) every connected integration is tested again. A new failure is written to the log once.
-- **Remove.** Deletes the saved values and the check history. A value set in `.env` cannot be removed on the page, only replaced.
-- **Who may change them.** Only an owner or admin of the organization that was created first on the server (`MayManage` in `Integrations/IntegrationsPage.cs`).
+- **Recheck.** Every 6 hours (cron `23 */6 * * *`, `Integrations/IntegrationsPage.cs`) every connected integration of every team is tested again. A new failure is written to the log once.
+- **Remove.** Deletes the team's saved values and check history. A value set in `.env` cannot be removed on the page, only replaced.
+- **Who may change them.** An owner or admin, for their own team (`MayManage` in `Integrations/IntegrationsPage.cs`). `google-signin` and `email` are one for the whole server, and only the server team may change those (`SettingsStore.IsShared`).
+- **Whose value is read.** Code reads `IConfiguration` as usual and gets the value of the team in `CostScope.Current` (`SavedConfiguration`). Code that names no team gets nothing. So background work and endpoints outside the RPC dispatcher must set `CostScope.Current` themselves, in the method that does the work. A new integration belongs to each team unless `IsShared` says otherwise.
 
 - **Quick connect.** `integrations/quick` recognizes a pasted key by its shape (`Integrations/QuickConnect.cs`, `KeyShapes`), then tests and saves it like a card does. A shape that several services share is sent to none of them: the person picks first. Google's `client_secret` JSON file is read in the browser.
 - **OpenRouter sign-in.** Connects the AI helper without a key to copy: OpenRouter asks the person to approve, and sends a code to `/api/openrouter/callback` that the server exchanges for a key.

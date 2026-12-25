@@ -20,17 +20,20 @@ type Failure = {
 };
 
 type Health = {
-  version: string;
-  databaseBytes: number;
-  diskFreeBytes: number;
-  diskTotalBytes: number;
   failed: Failure[];
-  schedules: {
-    name: string;
-    lastRunAt: string | null;
-    nextRunAt: string | null;
-    failed: boolean;
-  }[];
+  /** Only for the team that runs the server. */
+  server: {
+    version: string;
+    databaseBytes: number;
+    diskFreeBytes: number;
+    diskTotalBytes: number;
+    schedules: {
+      name: string;
+      lastRunAt: string | null;
+      nextRunAt: string | null;
+      failed: boolean;
+    }[];
+  } | null;
 };
 
 const getHealth = rpc("system/health");
@@ -65,6 +68,7 @@ export function SystemHealth() {
     onSettled: () => client.invalidateQueries({ queryKey: key }),
   });
   const data = query.data;
+  const server = data?.server;
 
   return (
     <Section
@@ -74,13 +78,16 @@ export function SystemHealth() {
     >
       {data ? (
         <div className="grid min-w-0 gap-4 py-4">
-          <p>
-            Version {data.version}. Database {size(data.databaseBytes)}. Disk:{" "}
-            {size(data.diskFreeBytes)} free of {size(data.diskTotalBytes)}.
-            {data.diskFreeBytes < 5e9
-              ? " The disk is almost full: free some space soon."
-              : ""}
-          </p>
+          {server ? (
+            <p>
+              Version {server.version}. Database {size(server.databaseBytes)}.
+              Disk: {size(server.diskFreeBytes)} free of{" "}
+              {size(server.diskTotalBytes)}.
+              {server.diskFreeBytes < 5e9
+                ? " The disk is almost full: free some space soon."
+                : ""}
+            </p>
+          ) : null}
 
           <div className="grid gap-2">
             <h3 className="font-semibold">Failed in the last 7 days</h3>
@@ -123,25 +130,27 @@ export function SystemHealth() {
             )}
           </div>
 
-          <details>
-            <summary className="cursor-pointer font-semibold">
-              Scheduled tasks
-              {data.schedules.some((s) => s.failed) ? " (one failed)" : ""}
-            </summary>
-            <ul className="mt-2 grid gap-2">
-              {data.schedules.map((task) => (
-                <li key={task.name} className="break-words">
-                  <span className="font-medium">{task.name}</span>
-                  <span className="text-muted-foreground">
-                    {": last run "}
-                    {when(task.lastRunAt)}
-                    {task.failed ? " (failed)" : ""}. Next {when(task.nextRunAt)}
-                    .
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </details>
+          {server ? (
+            <details>
+              <summary className="cursor-pointer font-semibold">
+                Scheduled tasks
+                {server.schedules.some((s) => s.failed) ? " (one failed)" : ""}
+              </summary>
+              <ul className="mt-2 grid gap-2">
+                {server.schedules.map((task) => (
+                  <li key={task.name} className="break-words">
+                    <span className="font-medium">{task.name}</span>
+                    <span className="text-muted-foreground">
+                      {": last run "}
+                      {when(task.lastRunAt)}
+                      {task.failed ? " (failed)" : ""}. Next {when(task.nextRunAt)}
+                      .
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </div>
       ) : query.isError ? (
         <LoadError

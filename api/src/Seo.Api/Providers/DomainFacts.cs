@@ -36,7 +36,7 @@ public class DomainFacts(IHttpClientFactory http, PublicWeb web, Cache cache, IC
 
     async Task<Card<T>> Answer<T>(string area, string source, string domain, TimeSpan keep, Func<Task<T>> load) where T : class
     {
-        var key = Cache.Key("domain-" + area, domain);
+        var key = Cache.Public("domain-" + area, domain);
         if (await cache.Get<Card<T>>(key) is { } hit) return hit;
         var card = await Try(source, async () => new Card<T>(true, null, await load(), DateTime.UtcNow));
         if (card.Ok) await cache.Set(key, card, keep);

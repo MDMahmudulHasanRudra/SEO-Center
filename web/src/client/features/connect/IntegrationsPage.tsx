@@ -14,6 +14,7 @@ import {
   WorkspacePage,
 } from "@/client/features/settings/optic/layout";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import { SignUpSwitch } from "@/client/features/system-health/SignUpSwitch";
 import { SystemHealth } from "@/client/features/system-health/SystemHealth";
 import { ConnectCard, useConnection } from "./ConnectCard";
 import { ConnectDialog } from "./ConnectDialog";
@@ -37,6 +38,10 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
   const query = useQuery(integrationsQuery);
   const [openId, setOpenId] = useState<string | null>(null);
   const loaded = !!query.data;
+  // What the whole server shares is set up by the team that runs it. Others only see whether it works, where they use it.
+  const items = query.data?.items.filter(
+    (item) => !item.shared || query.data.runsServer,
+  );
   useOpenRouterReturn();
 
   // Old deep links (#analytics) land below cards that arrive later.
@@ -50,7 +55,7 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
       title="Integrations"
       description={
         <>
-          {query.data ? `${summaryLine(query.data.items)}. ` : ""}
+          {query.data ? `${summaryLine(items ?? [])}. ` : ""}
           Everything here is optional.{" "}
           <a className="underline underline-offset-4" href="#this-website">
             This website&apos;s connections
@@ -60,14 +65,14 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
     >
       {query.data?.canManage ? (
         <>
-          <QuickConnect />
-          <FreeSetup items={query.data.items} onOpen={setOpenId} />
+          <QuickConnect googleFile={query.data.runsServer} />
+          <FreeSetup items={items ?? []} onOpen={setOpenId} />
         </>
       ) : null}
       {query.data ? (
         GROUPS.map(([group, heading]) => {
-          const items = query.data.items.filter((item) => item.group === group);
-          if (items.length === 0) return null;
+          const cards = (items ?? []).filter((item) => item.group === group);
+          if (cards.length === 0) return null;
           return (
             <section
               key={group}
@@ -78,11 +83,10 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
                 {heading}
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {items.map((item) => (
+                {cards.map((item) => (
                   <ServiceCard
                     key={item.id}
                     item={item}
-                    canManage={query.data.canManage}
                     onOpen={() => setOpenId(item.id)}
                   />
                 ))}
@@ -105,6 +109,7 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
         </Panel>
       )}
       <ThisWebsite projectId={projectId} />
+      {query.data?.canManage && query.data.runsServer ? <SignUpSwitch /> : null}
       {query.data?.canManage ? <SystemHealth /> : null}
       {openId ? (
         <ConnectDialog id={openId} onClose={() => setOpenId(null)} />
@@ -115,11 +120,9 @@ export function IntegrationsPage({ projectId }: { projectId: string }) {
 
 function ServiceCard({
   item,
-  canManage,
   onOpen,
 }: {
   item: Integration;
-  canManage: boolean;
   onOpen: () => void;
 }) {
   const action =
@@ -152,7 +155,7 @@ function ServiceCard({
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StatusLine item={item} />
-          {canManage ? (
+          {item.canManage ? (
             <Btn
               variant={item.status === "problem" ? "primary" : "secondary"}
               aria-label={`${action} ${item.name}`}

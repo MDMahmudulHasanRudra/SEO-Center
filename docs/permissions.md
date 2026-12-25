@@ -25,23 +25,26 @@ AI assistant tools and weekly messages are all closed.
 | Invite people, change their access, remove them, rename the organization | Yes | Yes | No |
 | See what outside services cost, by project | Yes | Yes | No |
 | Hand over ownership | Yes | No | No |
-| Change server-wide service keys (Integrations page) | Installer's organization | Installer's organization | No |
+| Connect services and change the team's keys (Integrations page) | Yes | Yes | No |
+| Open sign-up, Sign in with Google, outgoing email, the server's health | Server team only | Server team only | No |
 
 Nobody can remove the owner or change the owner's access. API keys and connected apps (Claude, ChatGPT)
 belong to one person in one organization, and can do what that person can do at that moment. Removing the
 person ends their access at once.
 
-## Keys the whole server shares
+## Whose keys
 
-The server has one set of service keys. The **installer's organization** is the one created first.
+Every team connects its own services on the Integrations page, and only that team uses and pays for them.
 
-- Only its owner and admins can add, test or remove keys. A saved key is never shown again, only its last
-  four characters, and only to those people.
-- Everyone else sees only whether a service is connected.
-- Its chat channels (Slack, Telegram, Discord, ntfy) and its Bing Webmaster account hold that team's own
-  data, so only its projects may use them.
-- Other organizations on the same server do use the shared keys for research, and that can cost the
-  installer money. The server is meant for one company; do not give access to people you would not pay for.
+- A team's owner and admins add, test and remove its keys. A saved key is never shown again, only its last
+  four characters, and only to them. The team's members see only whether a service is connected.
+- Another team sees nothing of it, and never falls back on somebody else's key: without its own key, a paid
+  feature simply asks for one. The same goes for chat channels, Bing, monthly allowances and stored answers.
+- The **server team** is the one that made the first account. Keys written in `.env` are its keys. It stays
+  the server team for good, and cannot be deleted while other teams use the server.
+- Two services are one for the whole server, and only the server team's owner and admins set them: **Sign in
+  with Google** (each person still connects their own Google account) and **outgoing email**.
+- AI programs on the server's own machine (Ollama, LM Studio) are offered to the server team only.
 
 ## Links that work without signing in
 
@@ -57,9 +60,17 @@ The server has one set of service keys. The **installer's organization** is the 
 - A member can turn a project's chat-channel alerts on or off in the projects they were given.
 
 `TenantTests` checks all of this: it calls every function and tool as an outsider and as a limited member.
+`CustomerTests` puts two customers side by side with their own keys, chats and allowances.
 
-## People without a team
+## Who gets a team
 
-Only the very first person to sign up gets an organization. Someone who was removed, or who signed up from an
-invitation and has not accepted it yet, can sign in but sees one page: "You are not in a team". They can use
-nothing, and so spend nothing, until an administrator invites them again.
+The first person to sign up gets the server team. After that:
+
+- **Sign-up closed** (the usual state): only invited people can make an account.
+- **Sign-up open**: anybody can make an account and gets a new, empty team of their own. The server team's
+  owner or admins switch it under **Customers** on the Integrations page. Someone who came with an
+  invitation joins that team instead.
+
+Someone who was removed, or who has not accepted their invitation yet, can sign in. While sign-up is closed
+they see one page: "You are not in a team", and can use nothing until an administrator invites them again.
+While it is open they get a team of their own.

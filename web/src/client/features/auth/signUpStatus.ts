@@ -3,6 +3,8 @@ import { z } from "zod";
 
 const signUpStatusSchema = z.object({
   firstAccount: z.boolean(),
+  // Whether anybody may create an account and a team of their own.
+  open: z.boolean(),
   chatGptSignIn: z.boolean(),
   // Whether Google sign-in and outgoing email are connected.
   google: z.boolean(),

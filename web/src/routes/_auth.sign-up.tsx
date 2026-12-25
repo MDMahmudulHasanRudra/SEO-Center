@@ -108,8 +108,8 @@ function SignUpPage() {
     void google.start();
   }, [google, isHostedMode, navigate, search]);
   // The standalone Docker edition: no Google, no email verification, and the
-  // server accepts a sign-up only for the first account or an invited address
-  // (src/server/standalone/sign-up.ts).
+  // server accepts a sign-up only for the first account, an invited address, or
+  // anybody while the team that runs the server keeps sign-up open.
   const standalone = isBetterAuthMode && !isHostedMode;
   const invited = redirectTo.startsWith("/accept-invitation/");
   const signUpStatus = useQuery({
@@ -222,7 +222,8 @@ function SignUpPage() {
     },
   });
 
-  if (standalone && !firstAccount && !invited) {
+  const open = signUpStatus.data?.open === true;
+  if (standalone && !firstAccount && !invited && !open) {
     if (signUpStatus.isPending) return <PageLoading />;
     return (
       <AuthPageCard
@@ -253,7 +254,7 @@ function SignUpPage() {
           ? "This installation has no accounts yet. The first one becomes the administrator."
           : invited
             ? "Use the email address that received the invitation."
-            : isHostedMode
+            : isHostedMode || open
               ? "Keyword research, rank tracking, site audits and AI visibility, all in one tool."
               : undefined
       }

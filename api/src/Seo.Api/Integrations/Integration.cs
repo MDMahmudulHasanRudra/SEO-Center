@@ -5,8 +5,10 @@ namespace Seo.Api.Integrations;
 public enum Cost { Free, FreeTier, Paid }
 
 /// <summary>One instruction a person follows. The link opens in a new tab.</summary>
-public record Step(string Text, string? Url = null, string? UrlLabel = null);
-public record Choice(string Value, string Label);
+/// <param name="OnServer">Only for the team that runs the server: it reaches programs on the server itself.</param>
+public record Step(string Text, string? Url = null, string? UrlLabel = null, [property: JsonIgnore] bool OnServer = false);
+/// <inheritdoc cref="Step"/>
+public record Choice(string Value, string Label, [property: JsonIgnore] bool OnServer = false);
 
 /// <summary>One box to fill in. <paramref name="Key"/> is the configuration key the server reads, such as "OpenRouter:ApiKey".</summary>
 /// <param name="Kind">secret, text, select, or file (a text file whose content is the value).</param>
@@ -26,6 +28,16 @@ public record Integration(string Id, string Name, string Group, int Order, strin
     public int? Minutes { get; init; }
     /// <summary>The page where the key is made, for the checklist's button.</summary>
     public string? KeyPage { get; init; }
+
+    /// <summary>One for the whole server, set by the team that runs it. Everything else each team connects for itself.</summary>
+    [JsonIgnore] public bool Shared => Fields.All(f => SettingsStore.IsShared(f.Key));
+
+    /// <summary>What a team that does not run the server is offered.</summary>
+    public Integration ForOthers() => this with
+    {
+        Steps = Steps.Where(s => !s.OnServer).ToArray(),
+        Fields = Fields.Select(f => f with { Choices = f.Choices?.Where(c => !c.OnServer).ToArray() }).ToArray(),
+    };
 }
 
 /// <summary>What a test found, in words for someone who is not a developer.</summary>
@@ -45,7 +57,8 @@ public class Values(Func<string, string?> read)
 
 /// <summary>
 /// An outside service people connect on the Integrations page. Every class that implements this appears there by itself.
-/// Its other code keeps reading <c>IConfiguration</c>: saved values are configuration, live, without a restart.
+/// Its other code keeps reading <c>IConfiguration</c>: saved values are configuration, live, without a restart, and always the
+/// ones of the team in <c>CostScope.Current</c>.
 /// </summary>
 public interface IIntegration
 {

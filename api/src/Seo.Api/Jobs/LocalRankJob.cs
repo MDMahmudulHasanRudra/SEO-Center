@@ -77,11 +77,13 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
 
     record Work(string PointId, string ScanId, string Keyword, double Latitude, double Longitude);
 
+    // Not in Open: what an awaited method sets is gone when it returns.
+    static void SetScope(LocalRankCheck check) => CostScope.Current = CostScope.For(check.Project.OrganizationId, check.Project);
+
     async Task<(LocalRankCheck Check, LocalRankTracker Tracker, List<Work> Pending)?> Open(string checkId)
     {
         var check = await db.LocalRankChecks.Include(c => c.Tracker).Include(c => c.Project).SingleOrDefaultAsync(c => c.Id == checkId);
         if (check is null || !IsActive(check.Status)) return null;
-        CostScope.Current = new Ctx("system", "", check.Project.OrganizationId, "owner", check.Project);
         if (check.Status == "queued")
         {
             check.Status = "running";
@@ -105,6 +107,7 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
         try
         {
             if (await Open(checkId) is not { } open) return;
+            SetScope(open.Check);
             await Parallel.ForEachAsync(open.Pending, new ParallelOptions { MaxDegreeOfParallelism = Together }, async (w, _) =>
             {
                 if (DateTime.UtcNow > Deadline(open.Check) || !await Exists(checkId)) return;
@@ -122,6 +125,7 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
         try
         {
             if (await Open(checkId) is not { } open) return;
+            SetScope(open.Check);
             var waiting = await cache.Get<Dictionary<string, string>>(StateKey(checkId)) ?? [];
             foreach (var batch in open.Pending.Where(p => !waiting.ContainsKey(p.PointId)).Chunk(100))
             {
@@ -142,6 +146,7 @@ public class LocalRankJob(SeoDb db, DataForSeo api, Cache cache, IBackgroundJobC
         try
         {
             if (await Open(checkId) is not { } open) return;
+            SetScope(open.Check);
             var waiting = await cache.Get<Dictionary<string, string>>(StateKey(checkId)) ?? [];
             var left = 0;
             await Parallel.ForEachAsync(open.Pending, new ParallelOptions { MaxDegreeOfParallelism = Together }, async (w, _) =>

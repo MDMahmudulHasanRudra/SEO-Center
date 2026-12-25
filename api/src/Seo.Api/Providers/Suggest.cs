@@ -44,7 +44,7 @@ public class Suggest(IHttpClientFactory http, Cache cache, ILogger<Suggest> log)
     /// <summary>The phrases a source completes this query with, or null when the source can't be asked right now.</summary>
     public async Task<List<string>?> Ask(string source, string query, string language, string country, CancellationToken stop = default)
     {
-        var key = Cache.Key("suggest", new { source, query, language, country });
+        var key = Cache.Public("suggest", new { source, query, language, country });
         if (await cache.Get<List<string>>(key) is { } hit) return hit;
         if (await Fetch(Host(source), Url(source, query, language, country), stop) is not { } answer) return null;
         if (Parse(answer.Body) is not { } phrases)

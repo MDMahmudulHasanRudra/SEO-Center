@@ -50,18 +50,20 @@ public class WeeklyReport(SeoDb db, SearchConsole console, RankTracking ranks, S
     async Task SendToChats(DateTime monday)
     {
         var routes = await db.Database.SqlQuery<ChatRoute>($"select project_id as \"ProjectId\", channel as \"Channel\", user_id as \"UserId\" from alert_routes where channel <> 'email' and kinds like '%weekly%'").ToListAsync();
-        var connected = alerts.Channels.Where(c => c.Connected).Select(c => c.Channel).ToHashSet();
-        foreach (var project in routes.Where(r => connected.Contains(r.Channel)).GroupBy(r => r.ProjectId))
+        foreach (var project in routes.GroupBy(r => r.ProjectId))
         {
+            // Each project posts to the chats its own team connected.
+            if (await db.Projects.Where(p => p.Id == project.Key && p.ArchivedAt == null).Select(p => p.OrganizationId).FirstOrDefaultAsync() is not { } organization) continue;
+            CostScope.Current = CostScope.For(organization);
+            var connected = alerts.Channels.Where(c => c.Connected).Select(c => c.Channel).ToHashSet();
             // Already queued this week: a rerun must not post twice.
             var done = await db.Database.SqlQuery<string>($"select channel as \"Value\" from alert_log where project_id = {project.Key} and kind = 'weekly' and created_at >= {monday}").ToListAsync();
-            var waiting = project.Where(r => !done.Contains(r.Channel)).ToList();
+            var waiting = project.Where(r => connected.Contains(r.Channel) && !done.Contains(r.Channel)).ToList();
             if (waiting.Count == 0) continue;
             try
             {
-                var organization = await db.Projects.Where(p => p.Id == project.Key && p.ArchivedAt == null).Select(p => p.OrganizationId).FirstOrDefaultAsync();
                 var email = await db.Users.Where(u => u.Id == waiting[0].UserId).Select(u => u.Email).FirstOrDefaultAsync();
-                if (organization is null || email is null || await callers.RoleIn(waiting[0].UserId, organization) is not { } role) continue;
+                if (email is null || await callers.RoleIn(waiting[0].UserId, organization) is not { } role) continue;
                 var ctx = new Ctx(waiting[0].UserId, email, organization, role);
                 if (await callers.AccessibleProject(ctx, project.Key) is not { } open || await Build(ctx with { OpenProject = open }, monday, await address.For(ctx.UserId) ?? "") is not { } report) continue;
                 foreach (var route in waiting)

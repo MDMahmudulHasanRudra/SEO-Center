@@ -24,7 +24,8 @@ Notes:
 
 Connections are the keys to outside services: Google, the AI helper, DataForSEO, email, alert channels and the rest. Every card in the app shows what it unlocks, its cost, and the steps to get its key. [integrations.md](integrations.md) has every one in detail.
 
-- Only an owner or administrator of the organization that was created first on the server can change them. Other administrators see the page but cannot save.
+- Every team connects its own services: an owner or administrator changes their own team's keys, and no team sees or spends another's. Sign in with Google and outgoing email are one for the whole server, and only the team that runs it can change those.
+- **Customers**, near the bottom of the page, is only there for the team that runs the server. **Let anyone create an account** opens sign-up: each new person gets a team of their own, empty and without any of your keys. It also shows how many customer teams there are.
 - **Quick connect** at the top takes any key, or Google's `client_secret` JSON file, and finds the right card by itself. **Set up everything free** goes through the free services one by one.
 - On a card, press **Connect** (or Save) with the key. The app tests the key first and saves it only if the test passes, unless you choose to save anyway, for example while the service is down.
 - Each card shows its last checks. Every 6 hours the app tests every connected service again. A service that stops working is written to the log once.
@@ -93,14 +94,15 @@ Email is for alerts, the Monday report, the connection test, invitations, passwo
 
 | What the person sees | Likely cause | What to do |
 | --- | --- | --- |
-| "Registration is closed. Ask an administrator for an invitation." | Sign-up is only open for the first account and for invited addresses | Invite them (see Users and roles) |
+| "Registration is closed. Ask an administrator for an invitation." | Sign-up is closed: only invited addresses can make an account | Invite them (see Users and roles), or open sign-up under Customers on the Integrations page |
 | "Invalid email or password" | Wrong details, or a typo | Check the email; reset the password with the command above if needed |
 | The reset email never arrives | Email is not connected, the address has no account here, it went to spam, or they asked twice within a minute | Send a test from the Email card, check the address and the spam folder, then ask for one new link. The command above always works |
 | "This reset link is no longer valid. Request a new one." | The link was used, is older than an hour, or was copied wrongly | Ask for a new link |
 | `signup_closed` after Sign in with Google | The Google address has no account and no invitation | Invite them |
 | Too many attempts (status 429) | More than 10 sign-in or sign-up tries from one address in a minute | Wait a minute and try again |
 | "Your organization role does not allow this action." | Their role is too small for the step | An owner or administrator does it, or changes their role |
-| "Only an administrator can change integrations." | Not an owner or administrator of the first organization | The owner of the first organization makes the change |
+| "Only an administrator can change integrations." | Not an owner or administrator of their team | The team's owner makes the change |
+| "... is set up once for this whole server, by the team that runs it." | Google sign-in and outgoing email are shared | The team that runs the server makes the change |
 | "The saved value can no longer be read. Enter it again." | The key folder was lost or replaced | Restore the key folder from backup, or enter the value again |
 | "This API key isn't valid. Create a new one in Settings." | The key was deleted, disabled, expired, or belongs to another organization | Make a new key in Settings and update the AI client |
 | "This connection has ended. ..." or invalid token on the MCP server | The OAuth connection was revoked or expired | Reconnect the AI client |

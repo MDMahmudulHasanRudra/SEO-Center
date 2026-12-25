@@ -250,6 +250,7 @@ public partial class SiteAudit(SeoDb db, Cache cache, FileStore files, PublicWeb
         {
             if (started >= 2) break;
             string? skipped = null;
+            CostScope.Current = CostScope.For(schedule.Project.OrganizationId, schedule.Project);
             try
             {
                 if (schedule.RenderJavaScript && !renderer.Available) skipped = "renderer_unavailable";

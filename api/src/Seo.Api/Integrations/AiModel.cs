@@ -17,18 +17,18 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
             new("Or OpenRouter: create a key. Its free models are used unless you type another.", "https://openrouter.ai/settings/keys", "Get an OpenRouter key"),
             new("Or Groq: create a key.", "https://console.groq.com/keys", "Get a Groq key"),
             new("Or Mistral: choose the free plan, then create a key.", "https://console.mistral.ai/api-keys", "Get a Mistral key"),
-            new("Or keep everything on your computer: install Ollama, download a model that can use tools, and leave the key empty.", "https://ollama.com/download", "Get Ollama"),
+            new("Or keep everything on your computer: install Ollama, download a model that can use tools, and leave the key empty.", "https://ollama.com/download", "Get Ollama", OnServer: true),
             new("Paste the key here and press Connect."),
         ],
         [
             new("Ai:Provider", "Provider", "select", Default: "gemini", Choices:
             [
                 new("gemini", "Google Gemini (free plan)"), new("openrouter", "OpenRouter (free models)"), new("groq", "Groq (free plan)"), new("mistral", "Mistral (free plan)"),
-                new("ollama", "Ollama on this computer"), new("lmstudio", "LM Studio on this computer"), new("other", "Other (OpenAI-compatible)"),
+                new("ollama", "Ollama on this computer", OnServer: true), new("lmstudio", "LM Studio on this computer", OnServer: true), new("other", "Other (OpenAI-compatible)"),
             ]),
             new("Ai:ApiKey", "API key", Required: false, Help: "Not needed for AI on this computer. After changing the provider, paste that provider's key."),
             new("Ai:Model", "Model (optional)", "text", "default", "Leave empty for the usual model. Type default to go back to it.", false),
-            new("Ai:BaseUrl", "Server address", "text", "http://host.docker.internal:11434/v1", "Only for AI on this computer and Other. Ollama and LM Studio are found by themselves.", false,
+            new("Ai:BaseUrl", "Server address", "text", "https://ai.example.com/v1", "Only needed for Other. Leave it empty for every other provider.", false,
                 @"^https?://\S+$", "The address starts with http:// or https://."),
         ]) { Recommended = true, Rank = 1, Minutes = 2, KeyPage = "https://aistudio.google.com/apikey" };
 

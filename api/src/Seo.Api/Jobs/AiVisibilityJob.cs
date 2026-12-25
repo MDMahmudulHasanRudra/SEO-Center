@@ -28,6 +28,7 @@ public class AiVisibilityJob(SeoDb db, AiCollector collector, AiVisibility track
     public async Task Begin(string runId)
     {
         if (await Open(runId) is not { } run) return;
+        SetScope(run);
         try
         {
             if (await db.AiRuns.Where(r => r.Id == runId && (r.Status == "queued" || r.Status == "running")).ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "running")) == 0) return;
@@ -92,6 +93,7 @@ public class AiVisibilityJob(SeoDb db, AiCollector collector, AiVisibility track
     async Task ReadAnswers(string runId)
     {
         if (await Open(runId) is not { } run || await cache.Get<State>(StateKey(runId)) is not { } state) { await Close(runId); return; }
+        SetScope(run);
         var age = DateTime.UtcNow - Schedule.Parse(run.CreatedAt);
         var brands = await tracking.Brands(run.Project);
         var ids = state.Waiting.Keys.ToArray();
@@ -120,12 +122,9 @@ public class AiVisibilityJob(SeoDb db, AiCollector collector, AiVisibility track
         jobs.Schedule<AiVisibilityJob>(j => j.Collect(runId), TimeSpan.FromMinutes(3));
     }
 
-    async Task<AiRun?> Open(string runId)
-    {
-        var run = await db.AiRuns.AsNoTracking().Include(r => r.Project).SingleOrDefaultAsync(r => r.Id == runId);
-        if (run is not null) CostScope.Current = new Ctx("system", "", run.Project.OrganizationId, "owner", run.Project);
-        return run;
-    }
+    Task<AiRun?> Open(string runId) => db.AiRuns.AsNoTracking().Include(r => r.Project).SingleOrDefaultAsync(r => r.Id == runId);
+    // Not in Open: what an awaited method sets is gone when it returns.
+    static void SetScope(AiRun run) => CostScope.Current = CostScope.For(run.Project.OrganizationId, run.Project);
 
     Task<List<Question>> Pending(string runId) => db.AiObservations.Where(o => o.RunId == runId && o.Status == "pending").Select(o => new Question(o.Id, o.Engine, o.Prompt.Text)).ToListAsync();
     static Task Fail(SeoDb db, string[] ids, string error) => db.AiObservations.Where(o => ids.Contains(o.Id) && o.Status == "pending").ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, "failed").SetProperty(o => o.Error, error));
