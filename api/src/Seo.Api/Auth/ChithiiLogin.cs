@@ -16,7 +16,7 @@ namespace Seo.Api.Auth;
 
 /// <summary>
 /// Opening SEO Center from Chithii. Chithii sends the person here with a signed token that lives two minutes
-/// (its docs/CUSTOM_APP_GUIDE.md); the app ID and secret are saved on the Integrations page.
+/// (its docs/CUSTOM_APP_GUIDE.md); the signing secret is saved on the Integrations page.
 /// </summary>
 public static partial class AuthEndpoints
 {
@@ -32,7 +32,7 @@ public static partial class AuthEndpoints
         pages.MapGet("/launch", async (string? chithii_token, HttpContext http, SeoDb db, CallerService caller, IConfiguration config) =>
         {
             if (!ChithiiSignIn.Connected(config)) return Page(http, 404, "Not connected yet", "Ask your administrator to connect Chithii on the Integrations page in SEO Center.");
-            if (ReadChithiiToken(chithii_token, config[ChithiiSignIn.Secret]!.Trim(), config[ChithiiSignIn.AppId]!.Trim()) is not { } person) return Expired(http);
+            if (ReadChithiiToken(chithii_token, config[ChithiiSignIn.Secret]!.Trim()) is not { } person) return Expired(http);
 
             var now = Clock.Now();
             await using var tx = await db.Database.BeginTransactionAsync();
@@ -96,8 +96,9 @@ public static partial class AuthEndpoints
         }).RequireRateLimiting("credentials");
     }
 
-    /// <summary>Who Chithii says this is. Null unless the signature, the app, and the time are all right.</summary>
-    static ChithiiPerson? ReadChithiiToken(string? token, string secret, string appId)
+    /// <summary>Who Chithii says this is. Null unless the signature and the time are right.</summary>
+    // Chithii gives every connected app its own secret, so the signature already says the token was made for this one.
+    static ChithiiPerson? ReadChithiiToken(string? token, string secret)
     {
         if (token is not { Length: < 8000 } || token.Split('.') is not [var body, var signature]) return null;
         var expected = WebEncoders.Base64UrlEncode(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(body)));
@@ -105,7 +106,7 @@ public static partial class AuthEndpoints
         try
         {
             var claims = JsonNode.Parse(WebEncoders.Base64UrlDecode(body));
-            if (claims?["iss"].Text() != "chithii" || claims["aud"].Text() != appId || claims["exp"].Number() is not { } exp || exp <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            if (claims?["iss"].Text() != "chithii" || claims["exp"].Number() is not { } exp || exp <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()
                 || claims["sub"].Text() is not { Length: > 0 } subject || claims["jti"].Text() is not { Length: > 0 } id) return null;
             var email = claims["email"].Text()?.Trim().ToLowerInvariant() ?? "";
             if (!new EmailAddressAttribute().IsValid(email)) email = "";

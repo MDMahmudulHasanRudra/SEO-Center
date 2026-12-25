@@ -12,21 +12,21 @@ namespace Seo.Tests;
 /// <summary>Opening the app from Chithii. Tokens are made here exactly as Chithii's docs/CUSTOM_APP_GUIDE.md describes.</summary>
 public class ChithiiLoginTests : IAsyncLifetime
 {
-    const string AppId = "cmabc123def456", Secret = "cas_0123456789abcdefghijklmnopqrstuvwxyz", Owner = "owner@example.com", Password = "correct horse battery";
+    const string Secret = "cas_0123456789abcdefghijklmnopqrstuvwxyz", Owner = "owner@example.com", Password = "correct horse battery";
     readonly App app = new();
 
     public async Task InitializeAsync()
     {
         await app.InitializeAsync();
-        var saved = await app.Call("integrations/save", new { id = "chithii", values = new Dictionary<string, string> { ["Chithii:AppId"] = AppId, ["Chithii:Secret"] = Secret } });
+        var saved = await app.Call("integrations/save", new { id = "chithii", values = new Dictionary<string, string> { ["Chithii:Secret"] = Secret } });
         Assert.True((bool)saved["ok"]!, saved.ToJsonString());
     }
     Task IAsyncLifetime.DisposeAsync() => ((IAsyncLifetime)app).DisposeAsync();
 
-    static string Token(string sub, string? email, string path = "/", string aud = AppId, int seconds = 120, string secret = Secret, string iss = "chithii", string role = "OWNER")
+    static string Token(string sub, string? email, string path = "/", int seconds = 120, string secret = Secret, string iss = "chithii", string role = "OWNER")
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var body = WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new { v = 1, iss, aud, sub, name = "Rahim", email, role, workspace = new { id = "w", name = "W" }, iat = now, exp = now + seconds, jti = Guid.NewGuid().ToString("N"), path }));
+        var body = WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new { v = 1, iss, aud = "cmabc123def456", sub, name = "Rahim", email, role, workspace = new { id = "w", name = "W" }, iat = now, exp = now + seconds, jti = Guid.NewGuid().ToString("N"), path }));
         return body + "." + WebEncoders.Base64UrlEncode(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(body)));
     }
 
@@ -63,12 +63,11 @@ public class ChithiiLoginTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Only_a_fresh_unused_token_for_this_app_opens_the_door()
+    public async Task Only_a_fresh_unused_token_signed_with_this_apps_secret_opens_the_door()
     {
         using var web = Browser();
         var good = Token("s-1", "a@example.com");
-        string[] bad = ["", "x", "a.b", "a.b.c", good[..^2] + "zz", "e30." + good.Split('.')[1], Token("s-1", "a@example.com", secret: Secret + "x"), Token("s-1", "a@example.com", aud: "another-app"),
-            Token("s-1", "a@example.com", seconds: -1), Token("s-1", "a@example.com", iss: "someone"), Token("", "a@example.com")];
+        string[] bad = ["", "x", "a.b", "a.b.c", good[..^2] + "zz", "e30." + good.Split('.')[1], Token("s-1", "a@example.com", secret: Secret + "x"), Token("s-1", "a@example.com", seconds: -1), Token("s-1", "a@example.com", iss: "someone"), Token("", "a@example.com")];
         foreach (var token in bad) Assert.Equal(HttpStatusCode.Unauthorized, (await Open(web, token)).StatusCode);
         Assert.Equal("null", await Who(web));
         Assert.Equal(1L, await Sql("select count(*) from \"user\""));
