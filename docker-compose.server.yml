@@ -1,0 +1,35 @@
+# The live Chithii server, beside the other apps. Used ON TOP of docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.server.yml up -d --build
+# nginx on the server is the only way in (seo.chithii.com, deploy/install-nginx.sh). The database is not published
+# at all, and the app listens on 127.0.0.1 only. Do not use docker-compose.prod.yml there: its Caddy needs ports 80 and 443.
+# .env needs DB_PASSWORD (openssl rand -hex 24) before the first start. Service keys are entered in the app.
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:5270:8080"
+    environment:
+      ConnectionStrings__Db: Host=db;Database=seo;Username=seo;Password=${DB_PASSWORD:?Set DB_PASSWORD in .env (openssl rand -hex 24)}
+      PublicUrl: https://seo.chithii.com
+      # nginx reaches the app from the Docker bridge; the port is on 127.0.0.1, so nobody else can.
+      TrustedProxies: 172.16.0.0/12
+    # Chromium uses shared memory for the pages it renders.
+    shm_size: 1gb
+    security_opt: ["no-new-privileges:true"]
+    # The limits keep a heavy website check from slowing the other apps down.
+    deploy:
+      resources:
+        limits: { cpus: "2", memory: 2g }
+    logging: *logs
+  db:
+    ports: !override []
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env (openssl rand -hex 24)}
+    security_opt: ["no-new-privileges:true"]
+    deploy:
+      resources:
+        limits: { cpus: "1", memory: 1g }
+    logging: *logs

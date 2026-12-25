@@ -294,8 +294,9 @@ public class SecurityTests(App app) : IClassFixture<App>
     [Fact]
     public async Task The_headless_browser_loads_pages_through_the_proxy()
     {
+        // Linux test machines do not let Chromium start its own sandbox; the Docker image sets the same.
         using var site = new Site(Page("<p id=x></p><script>x.textContent='ran'</script>"));
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Crawler:AllowPrivateHosts"] = "true" }).Build();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Crawler:AllowPrivateHosts"] = "true", ["Crawler:NoSandbox"] = OperatingSystem.IsLinux().ToString() }).Build();
         var web = new PublicWeb(config);
         var dials = 0;
         var real = web.Dial;
