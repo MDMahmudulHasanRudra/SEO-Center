@@ -118,6 +118,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapGet("/api/health", () => new { status = "ok" });
 app.MapAuth();
+app.MapChithii();
 app.MapRpc();
 Seo.Api.Features.GoogleConnections.Map(app);
 Seo.Api.Integrations.IntegrationsPage.Map(app);

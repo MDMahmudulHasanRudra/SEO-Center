@@ -23,7 +23,7 @@ shared too. Set it whenever there is a proxy.
 
 - Content-Security-Policy on every answer (`Core/WebSecurity.cs`). Shared reports and embeds send their own.
 - `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and on https `Strict-Transport-Security` (one year).
-- App pages can be framed only by the app itself. Embeds (`/e/…`) can be framed by any site, on purpose.
+- App pages can be framed only by the app itself and, while Chithii is connected, by the one Chithii address saved on the Integrations page. Embeds (`/e/…`) can be framed by any site, on purpose.
 
 ### Outside addresses the interface loads
 

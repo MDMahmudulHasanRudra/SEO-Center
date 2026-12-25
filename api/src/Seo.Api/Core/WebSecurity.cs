@@ -83,7 +83,8 @@ public static class WebSecurity
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
-            headers.ContentSecurityPolicy = Policy;
+            // Chithii, once connected, may show the app inside its own page. Nobody else.
+            headers.ContentSecurityPolicy = Integrations.ChithiiSignIn.MayFrame(app.Configuration) is { } chithii ? $"{Policy} {chithii}" : Policy;
             if (http.Request.IsHttps && !local) headers.StrictTransportSecurity = "max-age=31536000";
             await next();
         });
