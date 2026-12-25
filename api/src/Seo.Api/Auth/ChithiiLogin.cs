@@ -85,14 +85,15 @@ public static partial class AuthEndpoints
                     : Problem(403, "FORBIDDEN", "You were removed from this team in SEO Center. Ask its administrator to add you again.");
 
             var email = Field(body, "email")?.ToLowerInvariant() ?? "";
-            if (!new EmailAddressAttribute().IsValid(email)) return Problem(403, "FORBIDDEN", "Your Chithii account has no email address. Add it under My account, then open SEO Center again.");
+            // Chithii logins need no email address. An account here does, so theirs is one that can never exist.
+            if (!new EmailAddressAttribute().IsValid(email)) email = subject[..Math.Min(subject.Length, 32)].ToLowerInvariant() + "@chithii.invalid";
             // Whoever runs the Chithii workspace runs its team here. A member sees a website once an administrator adds them to it.
             var role = Field(body, "role") != "OWNER" ? "member" : await db.Members.AnyAsync(m => m.OrganizationId == team && m.Role == "owner") ? "admin" : "owner";
 
             user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (user is null)
             {
-                var name = Field(body, "displayName") ?? email.Split('@')[0];
+                var name = Field(body, "displayName") ?? "Chithii user";
                 db.Users.Add(user = new User { Id = Guid.NewGuid().ToString("N"), Email = email, Name = name[..Math.Min(name.Length, 120)], CreatedAt = now, UpdatedAt = now });
             }
             // Chithii did not check that this address is theirs, so an account that is already here has to agree, once.

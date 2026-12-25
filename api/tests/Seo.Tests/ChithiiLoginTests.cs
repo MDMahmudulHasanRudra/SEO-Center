@@ -158,6 +158,27 @@ public class ChithiiLoginTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Someone_without_an_email_gets_in_and_keeps_one_account()
+    {
+        await Provision("p-home");
+        foreach (var email in new[] { null, "", "not an address", "later@example.com" })
+        {
+            using var web = Browser();
+            Assert.Equal("/", (await Open(web, "p-home", "quiet", email)).Headers.Location!.ToString());
+            Assert.Contains("@chithii.invalid", await Who(web));
+        }
+        using var second = Browser();
+        await Open(second, "p-home", "other", null, "MEMBER");
+        Assert.Equal(2L, await Sql("select count(*) from \"user\" where email like '%@chithii.invalid'"));
+        Assert.Equal("admin,member", await Sql("select string_agg(m.role, ',' order by m.role) from member m join \"user\" u on u.id = m.user_id where u.email like '%@chithii.invalid'"));
+        var mail = app.Get<Seo.Api.Core.Mailer>();
+        await mail.Send("quiet@chithii.invalid", "x", "x");
+        await mail.Send("real@example.com", "x", "x");
+        for (var i = 0; i < 50 && app.Mail.Messages.Count == 0; i++) await Task.Delay(100);
+        Assert.Contains("real@example.com", Assert.Single(app.Mail.Messages));
+    }
+
+    [Fact]
     public async Task A_sign_in_code_works_once()
     {
         await Provision("p-home");
@@ -179,7 +200,6 @@ public class ChithiiLoginTests : IAsyncLifetime
         Assert.Equal(404, (await Launch("p-home", "one", "one@example.com")).Status);
         await Provision("p-home");
         Assert.Equal(404, (await Launch("p-home", "one", "one@example.com", customer: "cust-other")).Status);
-        Assert.Equal(403, (await Launch("p-home", "one", null)).Status);
         Assert.Equal(400, (await Ask("/sso/launch", new { hostCustomerId = Home, hostProjectId = "p-home", subject = "short", email = "one@example.com" })).Status);
 
         Assert.Equal("Disabled", (string)(await Ask("/connection/pause", new { hostCustomerId = Home, hostProjectId = "p-home" })).Body["status"]!);
