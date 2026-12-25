@@ -192,7 +192,9 @@ public class AuditFlowScreenTests(App app) : IClassFixture<App>
     {
         var id = Guid.NewGuid();
         var sent = await app.Web.PostAsJsonAsync("/api/rpc/agent/sendMessage", new { projectId = app.ProjectId, id, text = "How is my website doing?" });
-        Assert.Contains("sample answer", await sent.Content.ReadAsStringAsync());
+        // The answer comes in pieces, one line each, cut wherever the clock says.
+        var lines = (await sent.Content.ReadAsStringAsync()).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        Assert.Contains("sample answer", string.Concat(lines.Select(l => (string?)JsonNode.Parse(l)!["answer"])));
         await app.Call("agent/rateAgentReply", new { id, rating = "up" });
         var history = await app.Call("agent/getChatHistory", new { });
         Assert.Equal("up", (string)history["turns"]![0]!["rating"]!);
