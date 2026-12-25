@@ -1,76 +1,128 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Seo.Api.Core;
 using Seo.Api.Data;
 using Seo.Api.Data.Entities;
-using Seo.Api.Integrations;
 using Seo.Api.Providers;
 
 namespace Seo.Api.Auth;
 
 /// <summary>
-/// Opening SEO Center from Chithii. Chithii sends the person here with a signed token that lives two minutes
-/// (its docs/CUSTOM_APP_GUIDE.md); the signing secret is saved on the Integrations page.
+/// The connection with Chithii (docs/chithii.md). Its server asks for a team and for each sign-in with requests signed
+/// by one secret both servers hold; nobody pastes anything. All of it is off until that secret is set.
 /// </summary>
+public static partial class ChithiiSetup
+{
+    [GeneratedRegex(@"\A(https://(\*\.)?[A-Za-z0-9.-]+|http://(localhost|127\.0\.0\.1))(:\d{1,5})?\z")] private static partial Regex Origin();
+
+    /// <summary>The shared secret. A short one counts as none.</summary>
+    public static string? Secret(IConfiguration config) => config["Chithii:Secret"]?.Trim() is { Length: >= 32 } secret ? secret : null;
+
+    /// <summary>The other websites that may show SEO Center inside their own page. Empty when Chithii is not connected.</summary>
+    // It goes into a response header, so only plain addresses get through, whatever .env says.
+    public static string MayFrame(IConfiguration config) => Secret(config) is null ? "" :
+        string.Join(' ', (config["Chithii:Origins"] ?? "").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries).Where(o => Origin().IsMatch(o)));
+}
+
 public static partial class AuthEndpoints
 {
-    const string ChithiiUsed = "chithii-used:", ChithiiConnect = "chithii-connect:", ConnectCookie = "seo_chithii", ConnectPath = "/chithii/connect";
+    const string ChithiiUsed = "chithii-used:", ChithiiCode = "chithii-code:", ChithiiConnect = "chithii-connect:", ConnectCookie = "seo_chithii", ConnectPath = "/chithii/connect";
+    const int ChithiiMaxBody = 64 * 1024, ChithiiMaxSkew = 300;
 
-    record ChithiiPerson(string Subject, string Email, string Name, string Path, string TokenId, DateTime Expires);
-    record PendingConnect(string Subject, string UserId, string Path);
+    /// <summary>One opening. With a subject, the account's own password has to connect the two first.</summary>
+    record Opening(string UserId, string OrganizationId, string Path, string? Subject = null, string? Role = null);
 
     public static void MapChithii(this WebApplication app)
     {
-        var pages = app.MapGroup("/chithii");
-
-        pages.MapGet("/launch", async (string? chithii_token, HttpContext http, SeoDb db, CallerService caller, IConfiguration config) =>
+        Signed("/provision", async (body, db) =>
         {
-            if (!ChithiiSignIn.Connected(config)) return Page(http, 404, "Not connected yet", "Ask your administrator to connect Chithii on the Integrations page in SEO Center.");
-            if (ReadChithiiToken(chithii_token, config[ChithiiSignIn.Secret]!.Trim()) is not { } person) return Expired(http);
+            if (Field(body, "contractVersion") is not (null or "v1")) return Problem(400, "UNSUPPORTED_CONTRACT", "Only contract v1 is supported.");
+            if (Field(body, "hostCustomerId") is not { Length: > 0 and <= 200 } customer || Field(body, "hostProjectId") is not { Length: > 0 and <= 200 } project)
+                return Problem(400, "VALIDATION_ERROR", "hostCustomerId and hostProjectId are required.");
+            var connection = await db.ChithiiConnections.FirstOrDefaultAsync(c => c.ProjectId == project);
+            if (connection is not null && connection.CustomerId != customer) return Problem(409, "CONFLICT", "This project is connected for another customer.");
+            if (connection is null)
+            {
+                // The oldest team is the one that set this server up: its administrators hold the server's keys.
+                var first = await db.Organizations.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync();
+                // Without it, the first workspace to connect would become the one that runs the server.
+                if (first is null) return Problem(409, "CONFLICT", "SEO Center has no administrator yet. Create the first account in it, then connect again.");
+                var team = app.Configuration["Chithii:HomeCustomerId"]?.Trim() == customer && !await db.ChithiiConnections.AnyAsync(c => c.OrganizationId == first) ? first : null;
+                if (team is null)
+                {
+                    team = Guid.NewGuid().ToString();
+                    var name = Field(body, "workspaceName") ?? Field(body, "projectName") ?? "Workspace";
+                    db.Organizations.Add(new Organization { Id = team, Name = name[..Math.Min(name.Length, 120)], Slug = "org-" + team, CreatedAt = Clock.Now() });
+                }
+                db.ChithiiConnections.Add(connection = new() { Id = Guid.NewGuid().ToString(), CustomerId = customer, ProjectId = project, OrganizationId = team, CreatedAt = Clock.Now() });
+            }
+            return Connected(connection);
+        });
 
+        Signed("/connection/pause", (body, db) => Pause(body, db, true));
+        Signed("/connection/resume", (body, db) => Pause(body, db, false));
+
+        Signed("/sso/launch", async (body, db) =>
+        {
+            if (await Find(body, db) is not { } connection) return Problem(404, "NOT_FOUND", "This project is not connected.");
+            if (connection.Paused) return Problem(403, "INTEGRATION_DISABLED", "This connection is turned off in Chithii.");
+            if (Field(body, "subject") is not { Length: >= 16 and <= 128 } subject || !subject.All(char.IsAsciiLetterOrDigit)) return Problem(400, "VALIDATION_ERROR", "The person is not named.");
+            var path = LocalPath(Field(body, "returnPath"), "http://localhost");
+            var team = connection.OrganizationId;
             var now = Clock.Now();
-            await using var tx = await db.Database.BeginTransactionAsync();
-            // The same lock as signing up: one token is used once, and one person is made once.
-            await db.Database.ExecuteSqlRawAsync("select pg_advisory_xact_lock(7261)");
-            var used = ChithiiUsed + HashKey(person.TokenId);
-            if (await db.Verifications.AnyAsync(v => v.Identifier == used)) return Expired(http);
-            await db.Verifications.Where(v => (v.Identifier.StartsWith(ChithiiUsed) || v.Identifier.StartsWith(ChithiiConnect)) && v.ExpiresAt < now).ExecuteDeleteAsync();
-            Remember(db, used, "", person.Expires, now);
 
-            var user = await db.Accounts.Where(a => a.ProviderId == "chithii" && a.AccountId == person.Subject).Select(a => a.User).FirstOrDefaultAsync();
+            var user = await db.Accounts.Where(a => a.ProviderId == "chithii" && a.AccountId == subject).Select(a => a.User).FirstOrDefaultAsync();
+            if (user is not null)
+                return await db.Members.AnyAsync(m => m.UserId == user.Id && m.OrganizationId == team) ? Open(new(user.Id, team, path))
+                    : Problem(403, "FORBIDDEN", "You were removed from this team in SEO Center. Ask its administrator to add you again.");
+
+            var email = Field(body, "email")?.ToLowerInvariant() ?? "";
+            if (!new EmailAddressAttribute().IsValid(email)) return Problem(403, "FORBIDDEN", "Your Chithii account has no email address. Add it under My account, then open SEO Center again.");
+            // Whoever runs the Chithii workspace runs its team here. A member sees a website once an administrator adds them to it.
+            var role = Field(body, "role") != "OWNER" ? "member" : await db.Members.AnyAsync(m => m.OrganizationId == team && m.Role == "owner") ? "admin" : "owner";
+
+            user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (user is null)
             {
-                if (person.Email == "") return await Keep(Page(http, 403, "Add your email in Chithii", "Your Chithii account has no email address. Add it under My account, then open SEO Center again."));
-                // The oldest organization is the one that set this server up, and whose administrator connected Chithii.
-                var organizationId = await db.Organizations.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync();
-                if (organizationId is null) return await Keep(Page(http, 403, "Not ready yet", "The administrator has to sign in to SEO Center once first."));
-
-                if (await db.Users.FirstOrDefaultAsync(u => u.Email == person.Email) is { } existing)
-                {
-                    // Chithii did not check that this address is theirs, so the account's own password decides, once.
-                    if (await PasswordAccount(db, existing.Id) is null)
-                        return await Keep(Page(http, 403, "Choose a password first", "SEO Center already has an account with your email, and it has no password. Sign in to SEO Center, choose a password in Settings, then open it from Chithii again."));
-                    var key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-                    Remember(db, ChithiiConnect + HashKey(key), Json.Write(new PendingConnect(person.Subject, existing.Id, person.Path)), now.AddMinutes(10), now);
-                    http.Response.Cookies.Append(ConnectCookie, key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = http.Request.IsHttps, Path = ConnectPath, MaxAge = TimeSpan.FromMinutes(10) });
-                    return await Keep(Results.LocalRedirect(ConnectPath));
-                }
-
-                db.Users.Add(user = new User { Id = Guid.NewGuid().ToString("N"), Email = person.Email, Name = person.Name, CreatedAt = now, UpdatedAt = now });
-                db.Accounts.Add(ChithiiAccount(person.Subject, user.Id, now));
-                // A member sees no website until an administrator adds them to one. Someone removed from the team later stays out.
-                db.Members.Add(new Member { Id = Guid.NewGuid().ToString(), OrganizationId = organizationId, UserId = user.Id, Role = "member", CreatedAt = now });
+                var name = Field(body, "displayName") ?? email.Split('@')[0];
+                db.Users.Add(user = new User { Id = Guid.NewGuid().ToString("N"), Email = email, Name = name[..Math.Min(name.Length, 120)], CreatedAt = now, UpdatedAt = now });
             }
-            await Keep(Results.Empty);
-            return await Enter(http, db, caller, user, person.Path);
+            // Chithii did not check that this address is theirs, so an account that is already here has to agree, once.
+            else if (!await OnlyFrom(db, user.Id, connection.CustomerId))
+                return await PasswordAccount(db, user.Id) is null
+                    ? Problem(403, "FORBIDDEN", "SEO Center already has an account with your email, and it has no password. Sign in to SEO Center, choose a password in Settings, then open it from Chithii again.")
+                    : Open(new(user.Id, team, path, subject, role));
+            await Join(db, user.Id, team, subject, role);
+            return Open(new(user.Id, team, path));
 
-            async Task<IResult> Keep(IResult result) { await db.SaveChangesAsync(); await tx.CommitAsync(); return result; }
+            IResult Open(Opening opening)
+            {
+                var code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+                var until = now.AddMinutes(2);
+                Remember(db, ChithiiCode + HashKey(code), Json.Write(opening), until, now);
+                return Results.Json(new { mode = opening.Subject is null ? "signIn" : "link", launchPath = "/chithii/open?code=" + code, expiresAtUtc = until });
+            }
+        });
+
+        var pages = app.MapGroup("/chithii");
+
+        pages.MapGet("/open", async (string? code, HttpContext http, SeoDb db, CallerService caller) =>
+        {
+            if (await Take(db, ChithiiCode + HashKey(code ?? "")) is not { } opening) return Expired(http);
+            if (opening.Subject is null) return await Enter(http, db, caller, opening);
+            var key = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+            Remember(db, ChithiiConnect + HashKey(key), Json.Write(opening), Clock.Now().AddMinutes(10), Clock.Now());
+            await db.SaveChangesAsync();
+            http.Response.Cookies.Append(ConnectCookie, key, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = http.Request.IsHttps, Path = ConnectPath, MaxAge = TimeSpan.FromMinutes(10) });
+            return Results.LocalRedirect(ConnectPath);
         });
 
         pages.MapGet("/connect", async (HttpContext http, SeoDb db) =>
@@ -86,64 +138,124 @@ public static partial class AuthEndpoints
 
             await using var tx = await db.Database.BeginTransactionAsync();
             await db.Database.ExecuteSqlRawAsync("select pg_advisory_xact_lock(7261)");
-            var id = ConnectId(http);
-            if (await db.Verifications.Where(v => v.Identifier == id).ExecuteDeleteAsync() == 0 || await db.Accounts.AnyAsync(a => a.ProviderId == "chithii" && a.AccountId == pending.Subject)) return Expired(http);
-            db.Accounts.Add(ChithiiAccount(pending.Subject, user.Id, Clock.Now()));
+            if (await Take(db, ConnectId(http)) is null || await db.Accounts.AnyAsync(a => a.ProviderId == "chithii" && a.AccountId == pending.Subject)) return Expired(http);
+            await Join(db, user.Id, pending.OrganizationId, pending.Subject!, pending.Role!);
             await db.SaveChangesAsync();
             await tx.CommitAsync();
             http.Response.Cookies.Delete(ConnectCookie, new CookieOptions { Path = ConnectPath });
-            return await Enter(http, db, caller, user, pending.Path);
+            return await Enter(http, db, caller, pending);
         }).RequireRateLimiting("credentials");
-    }
 
-    /// <summary>Who Chithii says this is. Null unless the signature and the time are right.</summary>
-    // Chithii gives every connected app its own secret, so the signature already says the token was made for this one.
-    static ChithiiPerson? ReadChithiiToken(string? token, string secret)
-    {
-        if (token is not { Length: < 8000 } || token.Split('.') is not [var body, var signature]) return null;
-        var expected = WebEncoders.Base64UrlEncode(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes(body)));
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signature))) return null;
-        try
+        void Signed(string path, Func<JsonNode, SeoDb, Task<IResult>> handle) => app.MapPost("/api/v1/integrations" + path, async (HttpContext http, SeoDb db, IConfiguration config) =>
         {
-            var claims = JsonNode.Parse(WebEncoders.Base64UrlDecode(body));
-            if (claims?["iss"].Text() != "chithii" || claims["exp"].Number() is not { } exp || exp <= DateTimeOffset.UtcNow.ToUnixTimeSeconds()
-                || claims["sub"].Text() is not { Length: > 0 } subject || claims["jti"].Text() is not { Length: > 0 } id) return null;
-            var email = claims["email"].Text()?.Trim().ToLowerInvariant() ?? "";
-            if (!new EmailAddressAttribute().IsValid(email)) email = "";
-            var name = claims["name"].Text()?.Trim() is { Length: > 0 } given ? given[..Math.Min(given.Length, 120)] : email.Split('@')[0];
-            return new(subject, email, name, LocalPath(claims["path"].Text(), "http://localhost"), id, DateTimeOffset.FromUnixTimeSeconds((long)exp).UtcDateTime);
-        }
-        catch (Exception e) when (e is FormatException or JsonException or InvalidOperationException or ArgumentOutOfRangeException) { return null; }
+            http.Response.Headers.CacheControl = "no-store";
+            if (ChithiiSetup.Secret(config) is not { } secret) return Problem(503, "INTEGRATION_NOT_CONFIGURED", "The connection with Chithii is not set up on this server.");
+            if (await ReadSigned(http, secret) is not { } request) return Refuse();
+            var now = Clock.Now();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            // The same lock as signing up: a request counts once, and one team and one person are made once.
+            await db.Database.ExecuteSqlRawAsync("select pg_advisory_xact_lock(7261)");
+            var used = ChithiiUsed + request.Signature;
+            if (await db.Verifications.AnyAsync(v => v.Identifier == used)) return Refuse();
+            await db.Verifications.Where(v => v.Identifier.StartsWith("chithii-") && v.ExpiresAt < now).ExecuteDeleteAsync();
+            Remember(db, used, "", now.AddSeconds(ChithiiMaxSkew * 3), now);
+            var result = await handle(request.Body, db);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return result;
+
+            static IResult Refuse() => Problem(401, "UNAUTHORIZED", "The request could not be verified.");
+        });
     }
 
-    static async Task<IResult> Enter(HttpContext http, SeoDb db, CallerService caller, User user, string path)
+    /// <summary>The body, when it was signed with the shared secret within the last five minutes: HMAC-SHA256 over "{unix seconds}.{raw body}".</summary>
+    static async Task<(JsonNode Body, string Signature)?> ReadSigned(HttpContext http, string secret)
     {
+        var stamp = http.Request.Headers["X-GetAssist-Timestamp"].ToString();
+        var signature = http.Request.Headers["X-GetAssist-Signature"].ToString();
+        if (!long.TryParse(stamp, NumberStyles.None, CultureInfo.InvariantCulture, out var at) || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - at) > ChithiiMaxSkew) return null;
+        var buffer = new byte[ChithiiMaxBody + 1];
+        var length = await http.Request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false);
+        if (length > ChithiiMaxBody) return null;
+        var expected = Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), (byte[])[.. Encoding.ASCII.GetBytes(stamp + "."), .. buffer.AsSpan(0, length)]));
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signature))) return null;
+        try { return JsonNode.Parse(buffer.AsSpan(0, length)) is JsonObject body ? (body, signature) : null; }
+        catch (JsonException) { return null; }
+    }
+
+    static string? Field(JsonNode body, string name) => body[name].Text()?.Trim() is { Length: > 0 } text ? text : null;
+
+    static IResult Problem(int status, string code, string message) => Results.Json(new { error = new { code, message } }, statusCode: status);
+
+    static IResult Connected(ChithiiConnection c) =>
+        Results.Json(new { workspaceId = c.OrganizationId, connectionId = c.Id, status = c.Paused ? "Disabled" : "Active", apiContractVersion = "v1" });
+
+    static async Task<ChithiiConnection?> Find(JsonNode body, SeoDb db)
+    {
+        var (customer, project) = (Field(body, "hostCustomerId"), Field(body, "hostProjectId"));
+        return await db.ChithiiConnections.FirstOrDefaultAsync(c => c.ProjectId == project && c.CustomerId == customer);
+    }
+
+    static async Task<IResult> Pause(JsonNode body, SeoDb db, bool paused)
+    {
+        if (await Find(body, db) is not { } connection) return Problem(404, "NOT_FOUND", "This project is not connected.");
+        connection.Paused = paused;
+        return Connected(connection);
+    }
+
+    /// <summary>Whether an account was made by this Chithii customer and is used nowhere else, so its own word is enough.</summary>
+    static async Task<bool> OnlyFrom(SeoDb db, string userId, string customer) =>
+        await db.Members.AnyAsync(m => m.UserId == userId)
+        && !await db.Accounts.AnyAsync(a => a.UserId == userId && a.ProviderId != "chithii")
+        && !await db.Members.AnyAsync(m => m.UserId == userId && !db.ChithiiConnections.Any(c => c.OrganizationId == m.OrganizationId && c.CustomerId == customer));
+
+    static async Task Join(SeoDb db, string userId, string team, string subject, string role)
+    {
+        db.Accounts.Add(new() { Id = Guid.NewGuid().ToString(), AccountId = subject, ProviderId = "chithii", UserId = userId, CreatedAt = Clock.Now(), UpdatedAt = Clock.Now() });
+        if (!await db.Members.AnyAsync(m => m.UserId == userId && m.OrganizationId == team))
+            db.Members.Add(new Member { Id = Guid.NewGuid().ToString(), OrganizationId = team, UserId = userId, Role = role, CreatedAt = Clock.Now() });
+    }
+
+    static async Task<IResult> Enter(HttpContext http, SeoDb db, CallerService caller, Opening opening)
+    {
+        if (await db.Users.FindAsync(opening.UserId) is not { } user) return Expired(http);
+        user.LastActiveOrganizationId = opening.OrganizationId;
         var current = await caller.CurrentSession(http);
         // Opening the app again does not need another session; somebody else's ends here.
-        if (current?.UserId != user.Id)
+        if (current?.UserId == user.Id)
+        {
+            current.ActiveOrganizationId = opening.OrganizationId;
+            await db.SaveChangesAsync();
+        }
+        else
         {
             if (current is not null) await db.Sessions.Where(s => s.Id == current.Id).ExecuteDeleteAsync();
             await caller.SignIn(http, user);
         }
-        return Results.LocalRedirect(path);
+        return Results.LocalRedirect(opening.Path);
     }
 
-    static Account ChithiiAccount(string subject, string userId, DateTime now) =>
-        new() { Id = Guid.NewGuid().ToString(), AccountId = subject, ProviderId = "chithii", UserId = userId, CreatedAt = now, UpdatedAt = now };
+    /// <summary>Reads a saved step and uses it up: of two tries at once, one gets it.</summary>
+    static async Task<Opening?> Take(SeoDb db, string id)
+    {
+        var now = Clock.Now();
+        var saved = await db.Verifications.Where(v => v.Identifier == id && v.ExpiresAt > now).Select(v => v.Value).FirstOrDefaultAsync();
+        return saved is not null && await db.Verifications.Where(v => v.Identifier == id).ExecuteDeleteAsync() == 1 ? Json.Read<Opening>(saved) : null;
+    }
 
     static void Remember(SeoDb db, string identifier, string value, DateTime until, DateTime now) =>
         db.Verifications.Add(new() { Id = Guid.NewGuid().ToString(), Identifier = identifier, Value = value, ExpiresAt = until, CreatedAt = now, UpdatedAt = now });
 
     static string ConnectId(HttpContext http) => ChithiiConnect + HashKey(http.Request.Cookies[ConnectCookie] ?? "");
 
-    static async Task<PendingConnect?> Pending(HttpContext http, SeoDb db)
+    static async Task<Opening?> Pending(HttpContext http, SeoDb db)
     {
         var id = ConnectId(http);
         var now = Clock.Now();
-        return await db.Verifications.Where(v => v.Identifier == id && v.ExpiresAt > now).Select(v => v.Value).FirstOrDefaultAsync() is { } saved ? Json.Read<PendingConnect>(saved) : null;
+        return await db.Verifications.Where(v => v.Identifier == id && v.ExpiresAt > now).Select(v => v.Value).FirstOrDefaultAsync() is { } saved ? Json.Read<Opening>(saved) : null;
     }
 
-    static async Task<IResult> ConnectForm(HttpContext http, SeoDb db, PendingConnect pending, string? problem)
+    static async Task<IResult> ConnectForm(HttpContext http, SeoDb db, Opening pending, string? problem)
     {
         var email = await db.Users.Where(u => u.Id == pending.UserId).Select(u => u.Email).FirstOrDefaultAsync();
         return Page(http, problem is null ? 200 : 401, "Connect your account", $"Type your SEO Center password once. After that, Chithii opens SEO Center for you. Go on only if you opened this from Chithii yourself.",

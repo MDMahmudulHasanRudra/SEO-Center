@@ -162,17 +162,9 @@ Cost words used below: **Free** (no charge), **Free plan** (free with limits), *
 - **Test:** reads the topic (it polls, and sends nothing). Shows the topic to subscribe to in the app.
 - **Common message:** "ntfy.sh did not answer properly. Try again in a minute."
 
-## Chithii (`chithii`)
+## Chithii
 
-- **Gives:** SEO Center opens inside a Chithii workspace, already signed in (`Auth/ChithiiLogin.cs`).
-- **Cost:** Part of Chithii.
-- **Fields:** `Chithii:Secret` (starts with `cas_`; Chithii shows it once, under Apps, Connect your software; the sign-in path there is `/chithii/launch`, already filled in), and `Chithii:Address` (default `https://app.chithii.com`).
-- **How it works:** Chithii sends the person to `/chithii/launch` with a token signed with the secret. It works once, for two minutes. Every app connected to Chithii has its own secret, so a token made for another app is refused.
-- **New people** join the server's first organization as a **member**, whatever their role in Chithii. A member sees a website only after an administrator adds them to it. Someone removed from the team stays out.
-- **An email that already has an account** is connected only after that account's password is typed once, because Chithii does not prove an email address.
-- **Framing:** while connected, that one Chithii address may show the app inside its page. The sign-in cookie is `SameSite=Lax`, so inside Chithii both must be on the same domain (`app.chithii.com` and `seo.chithii.com`). On another domain, choose "Open in a new tab" in Chithii.
-- **Test:** none is possible from here; opening SEO Center from Chithii is the test.
-- **Common messages:** "This link has expired" (open it again from Chithii; if it stays, renew the secret there and paste the new one here).
+Not on this page: the two servers know each other from their configuration, so there is nothing to paste. See [chithii.md](chithii.md).
 
 ## Where the sample and real data come from
 
