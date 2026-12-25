@@ -12,7 +12,7 @@ namespace Seo.Api.Features;
 
 /// <summary>For workspace admins: what failed lately, whether the schedules run, and how much room is left.</summary>
 [Service]
-public class SystemHealth(SeoDb db, JobStorage storage, IBackgroundJobClient jobs, IServiceProvider services)
+public class SystemHealth(SeoDb db, JobStorage storage, IBackgroundJobClient jobs, IServiceProvider services, Integrations.SettingsStore store)
 {
     public record Failure(string Kind, string Id, string Label, string? Project, string At, string Reason, bool CanRetry, bool Paid);
     public record Scheduled(string Name, string? LastRunAt, string? NextRunAt, bool Failed);
@@ -33,6 +33,8 @@ public class SystemHealth(SeoDb db, JobStorage storage, IBackgroundJobClient job
     public async Task<object> Get(Ctx ctx)
     {
         ctx.Require(Permissions.ManageIntegrations);
+        // The server itself is the business of the team that runs it; other teams see only their own work.
+        if (!store.RunsServer(ctx.OrganizationId)) return new { Server = (object?)null, Failed = await Failures(ctx) };
         var size = (await db.Database.SqlQuery<long>($"select pg_database_size(current_database()) as \"Value\"").ToListAsync())[0];
         var disk = new DriveInfo(Path.GetPathRoot(AppContext.BaseDirectory)!);
         using var connection = storage.GetConnection();
@@ -40,7 +42,7 @@ public class SystemHealth(SeoDb db, JobStorage storage, IBackgroundJobClient job
             j.LastExecution is { } last ? Clock.Iso(last) : null, j.NextExecution is { } next ? Clock.Iso(next) : null,
             j.LastJobState == "Failed" || j.Error != null)).OrderBy(t => t.Name).ToList();
         var version = typeof(SystemHealth).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "unknown";
-        return new { Version = version, DatabaseBytes = size, DiskFreeBytes = disk.AvailableFreeSpace, DiskTotalBytes = disk.TotalSize, Failed = await Failures(ctx), Schedules = schedules };
+        return new { Server = (object?)new { Version = version, DatabaseBytes = size, DiskFreeBytes = disk.AvailableFreeSpace, DiskTotalBytes = disk.TotalSize, Schedules = schedules }, Failed = await Failures(ctx) };
     }
 
     /// <summary>Only this workspace's work, newest first. Reasons are plain sentences the app wrote itself.</summary>
@@ -67,7 +69,7 @@ public class SystemHealth(SeoDb db, JobStorage storage, IBackgroundJobClient job
             where p.organization_id = {org} and p.archived_at is null and s.status = 'failed' and s.created_at >= {since} order by s.created_at desc limit 50
             """).ToListAsync();
         list.AddRange(speed.Select(s => new Failure("speed", s.Id, $"Speed test of {s.Url}", s.Name, Clock.Iso(s.At), s.Error ?? "The test could not run.", true, false)));
-        list.AddRange(BackgroundFailures(since).Select(f => new Failure("task", f.Id, $"Background task: {f.Name}", null, Clock.Iso(f.At), "It stopped with an error. The server log has the details.", true, false)));
+        if (store.RunsServer(org)) list.AddRange(BackgroundFailures(since).Select(f => new Failure("task", f.Id, $"Background task: {f.Name}", null, Clock.Iso(f.At), "It stopped with an error. The server log has the details.", true, false)));
         return list.OrderByDescending(f => f.At, StringComparer.Ordinal).ToList();
     }
     record SpeedRow(string Id, string Url, string Name, DateTime At, string? Error);

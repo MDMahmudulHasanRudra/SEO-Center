@@ -24,8 +24,8 @@ type Result = {
 
 const bad = (message: string): Result => ({ ok: false, message });
 
-/** One box for any key, or Google's JSON file. */
-export function QuickConnect() {
+/** One box for any key, or Google's JSON file where this team may set that up. */
+export function QuickConnect({ googleFile }: { googleFile: boolean }) {
   const client = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -55,7 +55,7 @@ export function QuickConnect() {
     if (value.trim() && !send.isPending) send.mutate({ text: value, choice });
   };
   const readFile = (file: File | undefined) => {
-    if (!file) return;
+    if (!file || !googleFile) return;
     if (file.size > 20_000) return setResult(bad("That file is too big."));
     void file.text().then((content) => {
       setText("");
@@ -79,8 +79,11 @@ export function QuickConnect() {
         <div>
           <h2 className="text-base font-semibold">Quick connect</h2>
           <p className="text-muted-foreground">
-            Paste any key or webhook address, or drop Google&apos;s client_secret
-            file here. We work out what it is, test it and save it.
+            Paste any key or webhook address
+            {googleFile
+              ? ", or drop Google's client_secret file here"
+              : ""}
+            . We work out what it is, test it and save it.
           </p>
         </div>
         <form
@@ -112,21 +115,23 @@ export function QuickConnect() {
             {send.isPending ? "Testing…" : "Connect"}
           </Btn>
         </form>
-        <label className="block">
-          <span className="text-muted-foreground">
-            Or choose Google&apos;s JSON file:{" "}
-          </span>
-          <input
-            type="file"
-            accept=".json,application/json"
-            className="o-file max-w-full"
-            disabled={send.isPending}
-            onChange={(event) => {
-              readFile(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-        </label>
+        {googleFile ? (
+          <label className="block">
+            <span className="text-muted-foreground">
+              Or choose Google&apos;s JSON file:{" "}
+            </span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="o-file max-w-full"
+              disabled={send.isPending}
+              onChange={(event) => {
+                readFile(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </label>
+        ) : null}
         <div aria-live="polite" className="space-y-2">
           {result?.choices ? (
             <>

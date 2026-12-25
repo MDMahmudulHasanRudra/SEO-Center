@@ -48,13 +48,7 @@ export function ConnectDialog({
   const query = useQuery(integrationsQuery);
   const item = query.data?.items.find((entry) => entry.id === id);
   if (!item) return null;
-  return (
-    <Body
-      item={item}
-      canManage={query.data?.canManage ?? false}
-      onClose={onClose}
-    />
-  );
+  return <Body item={item} onClose={onClose} />;
 }
 
 type Result = {
@@ -66,11 +60,9 @@ type Result = {
 
 function Body({
   item,
-  canManage,
   onClose,
 }: {
   item: Integration;
-  canManage: boolean;
   onClose: () => void;
 }) {
   const client = useQueryClient();
@@ -78,6 +70,7 @@ function Body({
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const connected = isConnected(item);
+  const { canManage } = item;
   const editing = canManage && (replacing || !connected);
   const failed = (error: unknown) => toast.error(getStandardErrorMessage(error));
 

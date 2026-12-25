@@ -28,7 +28,7 @@ Errors are `{ "error": { "code", "message" } }`: 401 for anything wrong with the
 
 ## Who gets in
 
-- **Teams.** The first project of the home customer opens the server's first team, the one that holds the service keys. Every other project gets a team of its own. A new team still spends the server's keys: see [selling-as-a-service.md](selling-as-a-service.md).
+- **Teams.** The first project of the home customer opens the server's first team, the one that holds the service keys. Every other project gets a team of its own, which starts empty and connects its own keys: see [permissions.md](permissions.md#whose-keys).
 - **New people** get an account. Whoever runs the Chithii project becomes the team's owner (administrator when it has an owner); everybody else is a member, who sees a website only after an administrator adds them to it.
 - **Someone without an email in Chithii** gets in too, with a placeholder address (`…@chithii.invalid`) that no mail is ever sent to.
 - **An email that already has an account** is connected after that account's password is typed once, because Chithii does not prove an email address. An account without a password chooses one in Settings first.

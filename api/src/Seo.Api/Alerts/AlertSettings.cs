@@ -12,25 +12,17 @@ public class AlertSettings(SeoDb db, AlertSender sender)
     public record TestInput([Required] string Channel);
     public record Sent(string Channel, string Title, string Status, string? Error, DateTime At);
 
-    // Chat keys are one set for the whole server, so only its first organization's projects may post to them.
-    async Task<bool> OwnsChats(Ctx ctx) => await db.Organizations.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync() == ctx.OrganizationId;
-
-    async Task<IChannel> Find(Ctx ctx, string id)
-    {
-        var channel = sender.Channels.FirstOrDefault(c => c.Channel == id) ?? throw AppError.NotFound();
-        if (id != "email" && !await OwnsChats(ctx)) throw new AppError("FORBIDDEN", "This channel belongs to another team on this server.");
-        return channel;
-    }
+    // Every team's projects post to the chats that team connected itself.
+    IChannel Find(string id) => sender.Channels.FirstOrDefault(c => c.Channel == id) ?? throw AppError.NotFound();
 
     [Rpc("alerts/get")]
     public async Task<object> Get(Ctx ctx)
     {
         var routes = await sender.Routes(ctx.ProjectId);
-        var chats = await OwnsChats(ctx);
         return new
         {
             ctx.UserEmail,
-            Channels = sender.Channels.Where(c => chats || c.Channel == "email").Select(c =>
+            Channels = sender.Channels.Select(c =>
             {
                 var route = routes.FirstOrDefault(r => r.Channel == c.Channel && (c.Channel != "email" || r.UserId == ctx.UserId));
                 return new { Id = c.Channel, Name = c.Label, c.Connected, On = route is not null, Kinds = route?.Kinds.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? AlertSender.Kinds };
@@ -42,7 +34,7 @@ public class AlertSettings(SeoDb db, AlertSender sender)
     [Rpc("alerts/set")]
     public async Task<object> Set(Ctx ctx, SetInput input)
     {
-        await Find(ctx, input.Channel);
+        Find(input.Channel);
         var mine = input.Channel == "email" ? ctx.UserId : null;
         await db.Database.ExecuteSqlAsync($"delete from alert_routes where project_id = {ctx.ProjectId} and channel = {input.Channel} and ({mine}::text is null or user_id = {mine})");
         if (input.On)
@@ -57,7 +49,7 @@ public class AlertSettings(SeoDb db, AlertSender sender)
     [Rpc("alerts/test")]
     public async Task<object> Test(Ctx ctx, TestInput input)
     {
-        var channel = await Find(ctx, input.Channel);
+        var channel = Find(input.Channel);
         if (!channel.Connected) return new { Ok = false, Message = $"{channel.Label} is not connected yet." };
         var alert = new Alert("test", $"{ctx.Project.Name}: test alert", "If you can read this, alerts will reach you here.", sender.Link($"/p/{ctx.ProjectId}/monitor"));
         var error = await sender.Try(channel, alert, ctx.UserEmail);

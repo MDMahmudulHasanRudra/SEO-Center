@@ -49,7 +49,7 @@ export function ConnectCard({
           <span className="block font-medium">{title ?? item?.name}</span>
           <span className="block text-muted-foreground">{item?.summary}</span>
         </p>
-        {item && query.data?.canManage ? (
+        {item?.canManage ? (
           <Btn
             aria-label={`${broken ? "Fix" : "Connect"} ${item.name}`}
             onClick={() => setOpen(true)}
@@ -74,12 +74,16 @@ export function ConnectCard({
         }
         actions={
           item ? (
-            query.data?.canManage ? (
+            item.canManage ? (
               <Btn variant="primary" onClick={() => setOpen(true)}>
                 {broken ? "Fix" : "Connect"}
               </Btn>
             ) : (
-              <span>Ask an administrator to connect this.</span>
+              <span>
+                {item.shared
+                  ? "The team that runs this server has to connect this."
+                  : "Ask an administrator to connect this."}
+              </span>
             )
           ) : query.isError ? (
             <Btn onClick={() => void query.refetch()}>Try again</Btn>

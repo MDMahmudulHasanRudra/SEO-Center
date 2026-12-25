@@ -11,7 +11,7 @@ namespace Seo.Api.Features;
 /// Functions that belong to a paid, hosted service. This install has nobody to bill, so the payment ones say so;
 /// the usage one reports what the data providers really charged.
 /// </summary>
-public class Hosted(SeoDb db, CallerService caller, GoogleAuth google, Secrets secrets, FileStore files, IMemoryCache memory)
+public class Hosted(SeoDb db, CallerService caller, GoogleAuth google, Secrets secrets, FileStore files, IMemoryCache memory, Integrations.SettingsStore store)
 {
     const int UsageDays = 30;
 
@@ -135,6 +135,10 @@ public class Hosted(SeoDb db, CallerService caller, GoogleAuth google, Secrets s
         var workspaces = await Workspaces(user.Id);
         if (Blockers(workspaces) is [var first, ..])
             return new(false, $"You are the only owner of \"{first.OrganizationName}\". Make someone else the owner, or remove the other people, then try again.");
+
+        // Its keys and the sign-in of every other team hang on this one, and nobody could run the server any more.
+        if (workspaces.FirstOrDefault(w => w.Others == 0 && store.RunsServer(w.Id)) is { } server && await db.Organizations.AnyAsync(o => o.Id != server.Id))
+            return new(false, $"\"{server.Name}\" runs this server for other teams. Make someone else its owner first, then try again.");
 
         foreach (var w in workspaces.Where(w => w.Others > 0))
         {

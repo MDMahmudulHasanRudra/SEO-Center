@@ -1,19 +1,18 @@
-# Selling SEO Center as a service: what is decided, what is not
+# Selling SEO Center as a service: what is ready, what is not
 
-Today SEO Center is an app one team installs for itself. The first person to sign up runs it, everyone else is invited, and nobody pays the app. This page lists what would have to change to sell it to customers, so the choice can be made with open eyes. Nothing here is built.
+One server can hold many customers. Each customer has their own team, people, websites, reports and keys, and nobody sees another customer's data ([permissions.md](permissions.md)). There are no plans and no payments in the app: nobody pays it. This page lists what is still missing to charge for it.
 
 ## Decide first
 
-1. **Will it be sold at all?** If it stays an internal tool, stop here: nothing below is needed.
-2. **One installation per customer, or one for everybody?** One per customer works with today's code: each customer gets their own server, database and keys, and pays by invoice. One for everybody is the usual SaaS, and needs everything below.
-3. **Whose keys pay for the data?** Keys on the Integrations page belong to the whole installation, not to one organization. In a shared installation every customer would spend the owner's DataForSEO and AI balance. Either each organization gets its own keys (customers connect their own), or the owner pays and charges by use.
+1. **Who may come in?** Customers arrive from Chithii ([chithii.md](chithii.md)), or sign up by themselves while **Customers, Let anyone create an account** is on. It is off until the server team switches it on.
+2. **Who pays for the data?** Each customer connects their own keys and pays those services directly. To sell data as part of the price instead, the owner's keys would need metered use, which is not built.
 
-## What a shared service needs
+## What a paid service needs
 
 | Piece | Today | Needed |
 | --- | --- | --- |
-| Sign-up | First account, then invitations | Open sign-up, confirmed email, protection against robots |
-| Keys | One set per installation | Per organization, or metered use of the owner's keys |
+| Separate data and keys | Done, per team | |
+| Sign-up | Done: a switch for open sign-up | Confirmed email and protection against robots, before advertising it widely |
 | Plans and limits | None; only technical limits | Plans in the database, a check before each paid or heavy action |
 | Usage | What data providers charged is already recorded per organization and project (`provider_costs`) | A monthly total against the plan |
 | Payment | Off on purpose (`Features/Hosted.cs`) | Checkout, a signed webhook, renewals, failed payments, cancellation, invoices |
@@ -33,4 +32,4 @@ Checked in December 2026 by web search. Ask each provider before building anythi
 | Paddle | Sells on your behalf and handles foreign taxes; its [country list](https://developer.paddle.com/concepts/sell/supported-countries-locales) has Bangladesh | That list is about the platform. Whether a seller in Bangladesh is approved and paid out is a question for Paddle |
 | Stripe | A [third-party guide](https://www.worldfirst.com/sasia/blog/business-banking-insights/stripe-guide-south-asia/) says businesses registered in Bangladesh cannot open an account | Stripe's own list was not seen |
 
-Suggested order if the answer is yes: sell the first few customers their own installation and invoice them by hand. Build plans and payment only when that becomes too much work.
+Suggested order: give the first few customers a team here and invoice them by hand. Build plans and payment only when that becomes too much work.

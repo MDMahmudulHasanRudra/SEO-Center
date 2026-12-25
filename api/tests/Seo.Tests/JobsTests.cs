@@ -365,8 +365,8 @@ public class JobsTests(App app) : IClassFixture<App>
         Assert.DoesNotContain(foreign, ids);
         Assert.DoesNotContain("hunter2", health.ToJsonString());
         Assert.DoesNotContain("seo_local_dev", health.ToJsonString());
-        Assert.True((long)health["databaseBytes"]! > 0);
-        Assert.Contains(health["schedules"]!.AsArray(), s => (string)s!["name"]! == "Close stuck work");
+        Assert.True((long)health["server"]!["databaseBytes"]! > 0);
+        Assert.Contains(health["server"]!["schedules"]!.AsArray(), s => (string)s!["name"]! == "Close stuck work");
         Assert.Equal(HttpStatusCode.NotFound, (await app.Try("system/retry", new { kind = "audit", id = foreign })).Status);
 
         await app.Call("system/retry", new { kind = "audit", id = audit });

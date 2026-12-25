@@ -157,7 +157,21 @@ function SignInPage() {
       footer={
         emailOnly ? (
           <p>
-            Need an account? Ask an administrator for an invitation.{" "}
+            {signUpStatus.data?.open ? (
+              <>
+                New to SEO Center?{" "}
+                <Link
+                  to="/sign-up"
+                  search={getSignInSearch(redirectTo)}
+                  className="o-auth-link"
+                >
+                  Create an account
+                </Link>
+                .
+              </>
+            ) : (
+              "Need an account? Ask an administrator for an invitation."
+            )}{" "}
             {signUpStatus.data?.email ? (
               <Link
                 to="/forgot-password"

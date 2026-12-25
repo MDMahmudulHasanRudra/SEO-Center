@@ -95,7 +95,7 @@ public static partial class AuthEndpoints
                 }
                 else
                 {
-                    if (await db.Users.AnyAsync() && !await caller.HasPendingInvitation(identity.Email)) return Fail("signup_closed");
+                    if (!Features.ServerSettings.OpenSignUp(config) && await db.Users.AnyAsync() && !await caller.HasPendingInvitation(identity.Email)) return Fail("signup_closed");
                     var name = string.IsNullOrWhiteSpace(identity.Name) ? identity.Email.Split('@')[0] : identity.Name.Trim();
                     db.Users.Add(user = new User { Id = Guid.NewGuid().ToString("N"), Email = identity.Email, Name = name, CreatedAt = now, UpdatedAt = now });
                 }

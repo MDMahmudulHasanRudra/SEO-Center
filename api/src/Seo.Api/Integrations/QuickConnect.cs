@@ -79,9 +79,11 @@ public partial class IntegrationsPage
     [Rpc("integrations/quick", Scope.User)]
     public async Task<object> Quick(Ctx ctx, QuickInput input, CancellationToken stop)
     {
-        await MustManage(ctx);
+        MustManage(ctx);
         if (input.Text.Length > 2000) throw AppError.Invalid("That is too long to be a key.");
         var (sure, guesses) = KeyShapes.Recognize(KeyShapes.Clean(input.Text));
+        // The shared services are not this team's to change.
+        guesses = guesses.Where(g => MayManage(ctx, Find(g.Integration).Info)).ToList();
         if (guesses.Count == 0) return Answer(false, "That doesn't look like a key we know. Copy only the key itself, or use the card of that service below.");
         KeyShapes.Guess? chosen;
         if (input.Choice is { } choice) chosen = guesses.FirstOrDefault(g => g.Id == choice) ?? throw AppError.Invalid("This key can't be used for that service.");
@@ -105,15 +107,15 @@ public partial class IntegrationsPage
     [Rpc("integrations/speedSignIn", Scope.User)]
     public async Task<object> SpeedSignIn(Ctx ctx, CancellationToken stop)
     {
-        await MustManage(ctx);
+        MustManage(ctx);
         var integration = Find("google-api");
         if (!await db.Accounts.AnyAsync(a => a.UserId == ctx.UserId && (a.ProviderId == GoogleProduct.SearchConsole.ProviderId || a.ProviderId == GoogleProduct.Analytics.ProviderId)))
             return Answer(false, "First connect your Google account under This website, then press this again.");
         var check = await Try(integration, new Values(key => key == "Google:SpeedBySignIn" ? ctx.UserId : null), stop);
         if (!check.Ok) return new { check.Ok, check.Message, check.Fix };
-        await store.Save(new Dictionary<string, (string?, bool)> { ["Google:SpeedBySignIn"] = (ctx.UserId, false) }, ctx.UserEmail);
-        await store.Record(integration.Info.Id, check);
-        return new { check.Ok, check.Message, check.Fix, Item = await One(integration.Info.Id) };
+        await store.Save(ctx.OrganizationId, new Dictionary<string, (string?, bool)> { ["Google:SpeedBySignIn"] = (ctx.UserId, false) }, ctx.UserEmail);
+        await store.Record(ctx.OrganizationId, integration.Info.Id, check);
+        return new { check.Ok, check.Message, check.Fix, Item = await One(ctx, integration.Info.Id) };
     }
 
     // OpenRouter's one-click connect: https://openrouter.ai/docs/use-cases/oauth-pkce
@@ -125,7 +127,7 @@ public partial class IntegrationsPage
     [Rpc("integrations/openrouter", Scope.User)]
     public async Task<object> StartOpenRouter(Ctx ctx, ConnectInput input, HttpContext http)
     {
-        await MustManage(ctx);
+        MustManage(ctx);
         var origin = config["PublicUrl"]?.TrimEnd('/') is { Length: > 0 } set ? set : $"{http.Request.Scheme}://{http.Request.Host}";
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var address) || address.Scheme != "https" && !address.IsLoopback)
             return new { Ok = false, Message = "One-click connect needs this app to be opened on an https:// address or on localhost. Copy a key and paste it instead.", Url = (string?)null };
@@ -162,7 +164,8 @@ public partial class IntegrationsPage
         // Whoever deletes the row owns it, so a state works once.
         if (await db.Verifications.Where(v => v.Id == row.Id).ExecuteDeleteAsync() == 0) return "/?openrouter=expired";
         var ctx = await caller.Resolve(http, null, false);
-        if (!await MayManage(ctx)) return pending.Back + "?openrouter=forbidden";
+        CostScope.Current = ctx;
+        if (!MayManage(ctx)) return pending.Back + "?openrouter=forbidden";
         if (http.Request.Query["code"].ToString() is not { Length: > 0 } code) return pending.Back + "?openrouter=denied";
         string? key = null;
         try

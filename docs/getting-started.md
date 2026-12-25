@@ -7,7 +7,7 @@ Most of it works with no setup at all. Connecting Google and some paid services 
 ## 1. Open the app and create your account
 
 1. Open the address your administrator gave you. On the computer that runs the app, it is http://localhost:8080.
-2. If nobody has an account yet, the first sign-up creates the account and makes you the owner. Everyone else needs an invitation from someone in the team. Without one, sign-up is closed.
+2. If nobody has an account yet, the first sign-up creates the account and makes you the owner. Everyone else needs an invitation from someone in the team, unless the people who run the server opened sign-up: then **Create an account** on the sign-in page gives you a team of your own.
 3. Enter your email address and a password of at least 8 characters, twice. If the administrator has set up Sign in with Google, you can use your Google account instead, once you have an account or an invitation.
 
 If you forget your password, choose the password reset link on the sign-in page. The app emails you a link that works once, for one hour, and signs out every device. If no email arrives, ask the person who runs SEO Center; see [admin-guide.md](admin-guide.md#reset-a-password).

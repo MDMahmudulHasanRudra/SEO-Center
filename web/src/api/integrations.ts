@@ -19,6 +19,10 @@ export type IntegrationField = {
 };
 
 export type Integration = {
+  /** Whether this person may connect, change or remove it. */
+  canManage: boolean;
+  /** One for the whole server; every other service each team connects itself. */
+  shared: boolean;
   id: string;
   name: string;
   group: "start" | "google" | "ai" | "data" | "alerts" | "advanced";
@@ -47,7 +51,7 @@ type TestResult = { ok: boolean; message: string; fix: string | null };
 
 export const listIntegrations = fn<
   Record<string, never>,
-  { canManage: boolean; items: Integration[] }
+  { canManage: boolean; runsServer: boolean; items: Integration[] }
 >("integrations/list");
 export const saveIntegration = fn<
   { id: string; values: Record<string, string>; anyway?: boolean },

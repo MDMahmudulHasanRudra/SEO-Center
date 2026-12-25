@@ -51,8 +51,9 @@ public static partial class AuthEndpoints
             if (connection is not null && connection.CustomerId != customer) return Problem(409, "CONFLICT", "This project is connected for another customer.");
             if (connection is null)
             {
-                // The oldest team is the one that set this server up: its administrators hold the server's keys.
-                var first = await db.Organizations.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync();
+                // The team that set this server up: its administrators hold the server's keys.
+                var server = app.Services.GetRequiredService<Integrations.SettingsStore>().ServerTeam;
+                var first = await db.Organizations.Where(o => o.Id == server).Select(o => o.Id).FirstOrDefaultAsync();
                 // Without it, the first workspace to connect would become the one that runs the server.
                 if (first is null) return Problem(409, "CONFLICT", "SEO Center has no administrator yet. Create the first account in it, then connect again.");
                 var team = app.Configuration["Chithii:HomeCustomerId"]?.Trim() == customer && !await db.ChithiiConnections.AnyAsync(c => c.OrganizationId == first) ? first : null;

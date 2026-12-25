@@ -31,10 +31,12 @@ public class AlertSender(SeoDb db, IServiceProvider services, IBackgroundJobClie
         {
             var routes = (await Routes(projectId)).Where(r => r.Kinds.Split(',').Contains(alert.Kind)).ToList();
             if (routes.Count == 0) return;
-            var name = await db.Projects.Where(p => p.Id == projectId).Select(p => p.Name).FirstOrDefaultAsync();
+            var project = await db.Projects.Where(p => p.Id == projectId).Select(p => new { p.Name, p.OrganizationId }).FirstOrDefaultAsync();
+            if (project is null) return;
+            Providers.CostScope.Current = Providers.CostScope.For(project.OrganizationId);
             var connected = Channels.Where(c => c.Connected).Select(c => c.Channel).ToHashSet();
             foreach (var route in routes.Where(r => connected.Contains(r.Channel)))
-                await Queue(projectId, route.Channel, route.UserId, alert with { Title = $"{name}: {alert.Title}" });
+                await Queue(projectId, route.Channel, route.UserId, alert with { Title = $"{project.Name}: {alert.Title}" });
         }
         catch (Exception e) { log.LogError(e, "Alert for project {Project} could not be queued", projectId); }
     }
@@ -53,6 +55,9 @@ public class AlertSender(SeoDb db, IServiceProvider services, IBackgroundJobClie
     {
         var entry = (await db.Database.SqlQuery<Entry>($"select project_id as \"ProjectId\", channel as \"Channel\", kind as \"Kind\", title as \"Title\", body as \"Body\", url as \"Url\" from alert_log where id = {id} and status <> 'sent'").ToListAsync()).FirstOrDefault();
         if (entry is null) return;
+        // The chats of the team whose project this is, never another's.
+        var organization = await db.Projects.Where(p => p.Id == entry.ProjectId).Select(p => p.OrganizationId).FirstAsync();
+        Providers.CostScope.Current = Providers.CostScope.For(organization);
         var channel = Channels.FirstOrDefault(c => c.Channel == entry.Channel);
         // Switched off or disconnected since it was raised.
         if (channel is not { Connected: true } || !(await Routes(entry.ProjectId)).Any(r => r.Channel == entry.Channel && r.UserId == userId)) { await Mark(id, "skipped", null); return; }
@@ -60,7 +65,6 @@ public class AlertSender(SeoDb db, IServiceProvider services, IBackgroundJobClie
         if (entry.Channel == "email")
         {
             // Someone who has since lost access to the project gets nothing more.
-            var organization = await db.Projects.Where(p => p.Id == entry.ProjectId).Select(p => p.OrganizationId).FirstAsync();
             email = await db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync();
             if (email is null || await callers.RoleIn(userId, organization) is not { } role || await callers.AccessibleProject(new Ctx(userId, email, organization, role), entry.ProjectId) is null) { await Mark(id, "skipped", null); return; }
         }

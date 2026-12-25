@@ -9,7 +9,11 @@ public class Cache(IConfiguration config, ILogger<Cache> log)
 {
     readonly NpgsqlDataSource db = NpgsqlDataSource.Create(config.GetConnectionString("Db")!);
 
-    public static string Key(string area, object input) =>
+    /// <summary>For an answer one team asked for with its own keys: another team asking the same thing never gets it.</summary>
+    public static string Key(string area, object input) => Public(area, new { team = Providers.CostScope.Current?.OrganizationId, input });
+
+    /// <summary>For facts anyone may look up without a key, such as a Wikipedia count. Shared, so the free sources are asked once.</summary>
+    public static string Public(string area, object input) =>
         $"{area}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Json.Write(input))))}";
 
     public async Task<T?> Get<T>(string key) where T : class

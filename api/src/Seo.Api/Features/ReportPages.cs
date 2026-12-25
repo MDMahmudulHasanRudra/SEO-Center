@@ -114,9 +114,9 @@ public static class ReportPages
         return Results.Text(html, "text/html; charset=utf-8");
     }
 
-    record Shared(string Id, string ProjectId, string? Domain, string Title, string Summary, string UpdatedAt);
+    record Shared(string Id, string ProjectId, string OrganizationId, string? Domain, string Title, string Summary, string UpdatedAt);
     static async Task<Shared?> FindShared(SeoDb db, string token) => !Reports.IsToken(token) ? null :
-        await db.Reports.Where(r => r.ShareToken == token && r.Project.ArchivedAt == null).Select(r => new Shared(r.Id, r.ProjectId, r.Project.Domain, r.Title, r.Summary, r.UpdatedAt)).FirstOrDefaultAsync();
+        await db.Reports.Where(r => r.ShareToken == token && r.Project.ArchivedAt == null).Select(r => new Shared(r.Id, r.ProjectId, r.Project.OrganizationId, r.Project.Domain, r.Title, r.Summary, r.UpdatedAt)).FirstOrDefaultAsync();
 
     public static string PublicUrl(IConfiguration config, HttpRequest request) => (config["PublicUrl"] is { Length: > 0 } url ? url : $"{request.Scheme}://{request.Host}").TrimEnd('/');
 
@@ -128,6 +128,7 @@ public static class ReportPages
             Ctx ctx;
             try { ctx = await callers.Resolve(http, null, false); }
             catch (AppError e) when (e.Code == "UNAUTHENTICATED") { return Results.Redirect($"/sign-in?redirect={Uri.EscapeDataString($"/r/{Uri.EscapeDataString(id)}")}"); }
+            Providers.CostScope.Current = ctx;
             var project = await db.Reports.Where(r => r.Id == id && r.Project.OrganizationId == ctx.OrganizationId).Select(r => new { r.ProjectId, r.Project.Name, r.Project.ArchivedAt }).FirstOrDefaultAsync();
             var seesAll = Auth.Permissions.Can(ctx.Role, Auth.Permissions.AllProjects);
             if (project?.ArchivedAt is not null && seesAll) return Text($"This project is archived, so its reports are hidden. Restore {project.Name} to read them.", 404);
@@ -141,6 +142,7 @@ public static class ReportPages
             http.Response.Headers.CacheControl = "private, no-store";
             http.Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
             if (await FindShared(db, token) is not { } report) return NotShared();
+            Providers.CostScope.Current = Providers.CostScope.For(report.OrganizationId);
             // Opened on its own instead of inside the share page.
             if (http.Request.Headers["Sec-Fetch-Dest"] is [{ } dest] && dest != "iframe") return Results.Redirect($"/s/{token}");
             var html = await db.Reports.Where(r => r.Id == report.Id).Select(r => r.Html).SingleAsync();
@@ -195,9 +197,11 @@ public static class ReportPages
             return Results.Bytes(picture, "image/png");
         });
 
-        app.MapGet("/report-map/{pass}/{z:int}/{x:int}/{y:int}", async (string pass, int z, int x, int y, HttpContext http, GoogleMaps maps) =>
+        app.MapGet("/report-map/{pass}/{z:int}/{x:int}/{y:int}", async (string pass, int z, int x, int y, HttpContext http, GoogleMaps maps, Integrations.SettingsStore store) =>
         {
-            if (z is < 0 or > 18 || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z || !MapPass.Allows(pass, maps.Key, z, x, y))
+            // The pass was signed with one team's map key, so that team, and no other, draws the tile.
+            bool Signed(string team) { Providers.CostScope.Current = Providers.CostScope.For(team); return MapPass.Allows(pass, maps.Key, z, x, y); }
+            if (z is < 0 or > 18 || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z || !store.Teams.Prepend(store.ServerTeam).OfType<string>().Any(Signed))
             {
                 http.Response.Headers.CacheControl = "no-store";
                 (http.Response.StatusCode, http.Response.ContentType) = (404, "text/plain");

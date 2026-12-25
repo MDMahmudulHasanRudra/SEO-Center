@@ -42,7 +42,7 @@ public class NearbyBusinesses(IHttpClientFactory http, IConfiguration config, Ca
         var query = input.Query.Trim();
         try
         {
-            var found = await cache.GetOrSet(Cache.Key("osm-places", query.ToLowerInvariant()), TimeSpan.FromDays(7), async () =>
+            var found = await cache.GetOrSet(Cache.Public("osm-places", query.ToLowerInvariant()), TimeSpan.FromDays(7), async () =>
             {
                 await names.WaitAsync();
                 try
@@ -67,7 +67,7 @@ public class NearbyBusinesses(IHttpClientFactory http, IConfiguration config, Ca
         try
         {
             var query = Query(tag, input.Latitude, input.Longitude, input.Meters);
-            var found = await cache.GetOrSet(Cache.Key("osm-nearby", query), TimeSpan.FromDays(1), async () =>
+            var found = await cache.GetOrSet(Cache.Public("osm-nearby", query), TimeSpan.FromDays(1), async () =>
             {
                 await areas.WaitAsync();
                 try

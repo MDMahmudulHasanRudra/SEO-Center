@@ -200,7 +200,7 @@ public class LocalSeo(SeoDb db, DataForSeo api, GoogleMaps maps, LocalRankJob jo
         http.Response.Headers.CacheControl = "private, no-store";
         if (http.Request.Headers["Sec-Fetch-Site"] == "cross-site") throw new AppError("FORBIDDEN");
         if (z is < 0 or > 22 || x < 0 || y < 0 || x >= 1 << z || y >= 1 << z) throw AppError.Invalid("Invalid map tile.");
-        await callers.Resolve(http, projectId, true);
+        CostScope.Current = await callers.Resolve(http, projectId, true);
         await maps.Tile(http, z, x, y);
     });
 }

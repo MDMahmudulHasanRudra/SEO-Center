@@ -43,6 +43,14 @@ public class QuickConnectTests(App app) : IClassFixture<App>
         s.AddHttpClient("google").ConfigurePrimaryHttpMessageHandler(() => fake);
     }));
 
+    /// <summary>Reads as the server's own team, the only one here.</summary>
+    static T Ours<T>(WebApplicationFactory<Program> factory, Func<IServiceProvider, T> read)
+    {
+        CostScope.Current = CostScope.For(factory.Services.GetRequiredService<SettingsStore>().ServerTeam!);
+        try { return read(factory.Services); }
+        finally { CostScope.Current = null; }
+    }
+
     static async Task<JsonNode> Call(HttpClient client, string function, object input)
     {
         var response = await client.PostAsJsonAsync("/api/rpc/" + function, input);
@@ -98,7 +106,7 @@ public class QuickConnectTests(App app) : IClassFixture<App>
         var saved = await Call(client, "integrations/quick", new { text = key, choice = "ai:openrouter" });
         Assert.True((bool)saved["ok"]!, saved.ToJsonString());
         Assert.DoesNotContain(key, saved.ToJsonString());
-        Assert.Equal(key, factory.Services.GetRequiredService<IConfiguration>()["Ai:ApiKey"]);
+        Assert.Equal(key, Ours(factory, s => s.GetRequiredService<IConfiguration>()["Ai:ApiKey"]));
         Assert.All(fake.Asked, a => Assert.StartsWith("https://openrouter.ai/", a));
     }
 
@@ -122,7 +130,7 @@ public class QuickConnectTests(App app) : IClassFixture<App>
         Assert.Empty(fake.Asked);
         var done = await client.GetAsync(back);
         Assert.Equal("/settings?openrouter=ok", done.Headers.Location!.ToString());
-        Assert.Equal("sk-or-v1-fromoauth0123456789", factory.Services.GetRequiredService<IConfiguration>()["Ai:ApiKey"]);
+        Assert.Equal("sk-or-v1-fromoauth0123456789", Ours(factory, s => s.GetRequiredService<IConfiguration>()["Ai:ApiKey"]));
         var verifier = (string)JsonNode.Parse(fake.Asked[0][fake.Asked[0].IndexOf('{')..])!["code_verifier"]!;
         Assert.Equal(query["code_challenge"].ToString(), Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Security.Cryptography.SHA256.HashData(Encoding.ASCII.GetBytes(verifier))));
         Assert.DoesNotContain("fromoauth", (await Call(client, "integrations/list", new { })).ToJsonString());
@@ -156,7 +164,7 @@ public class QuickConnectTests(App app) : IClassFixture<App>
         await using var factory = Faked(fake);
         using var client = await Client(fake, factory);
         Assert.False((bool)(await Call(client, "integrations/speedSignIn", new { }))["ok"]!);
-        Assert.False(factory.Services.GetRequiredService<PageSpeed>().Configured);
+        Assert.False(Ours(factory, s => s.GetRequiredService<PageSpeed>().Configured));
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -175,10 +183,10 @@ public class QuickConnectTests(App app) : IClassFixture<App>
         Assert.Equal(("on", false), ((string)connected["item"]!["status"]!, (bool)connected["item"]!["fromFile"]!));
         Assert.Contains(fake.Asked, a => a.Contains("runPagespeed") && a.Contains("Bearer ya29.token"));
         var speed = factory.Services.GetRequiredService<PageSpeed>();
-        Assert.Equal((true, false), (speed.Configured, speed.HasKey));
+        Assert.Equal((true, false), Ours(factory, _ => (speed.Configured, speed.HasKey)));
 
         await Call(client, "integrations/remove", new { id = "google-api" });
-        Assert.False(speed.Configured);
+        Assert.False(Ours(factory, _ => speed.Configured));
     }
 
     [Fact]

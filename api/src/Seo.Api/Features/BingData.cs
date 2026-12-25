@@ -60,15 +60,9 @@ public class BingData(SeoDb db, Bing bing, Cache cache, IConfiguration config)
     public static string Website(string source) =>
         Uri.TryCreate(source.Contains("://") ? source : "https://" + source, UriKind.Absolute, out var u) && u.Host != "" ? Bing.Bare(u.Host) : source;
 
-    const string NotYours = "Bing on this server belongs to another team, so their numbers are not shown here. You can still import a links file.";
-
-    // The one Bing key opens every website verified in its owner's account, so only the organization that set the server up may use it.
-    async Task<bool> OwnsKey(Ctx ctx) => await db.Organizations.OrderBy(o => o.CreatedAt).ThenBy(o => o.Id).Select(o => o.Id).FirstOrDefaultAsync() == ctx.OrganizationId;
-
     [Rpc("bing/refreshLinks")]
     public async Task<Outcome> Refresh(Ctx ctx)
     {
-        if (!await OwnsKey(ctx)) return new(false, NotYours);
         if (Key is not { } key) return new(false, "Connect Bing Webmaster Tools first.");
         if (ctx.Project.Domain is not { Length: > 0 } domain) return new(false, "Add the project's website first.");
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(100));
@@ -181,7 +175,6 @@ public class BingData(SeoDb db, Bing bing, Cache cache, IConfiguration config)
     public async Task<Searches> GetSearches(Ctx ctx)
     {
         Searches No(string message) => new(false, message, null, null, []);
-        if (!await OwnsKey(ctx)) return No(NotYours);
         if (Key is not { } key) return No("Connect Bing Webmaster Tools first.");
         if (ctx.Project.Domain is not { Length: > 0 } domain) return No("Add the project's website first.");
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(40));

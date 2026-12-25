@@ -15,7 +15,7 @@ using Seo.Api.Providers;
 namespace Seo.Api.Features;
 
 /// <summary>The Rankings page without a paid data provider: Search Console averages, and live checks through SerpApi.</summary>
-public partial class FreeRanks(SeoDb db, SearchConsole console, SearchConsoleRanks sync, IHttpClientFactory http, IConfiguration config)
+public partial class FreeRanks(SeoDb db, SearchConsole console, SearchConsoleRanks sync, IHttpClientFactory http, IConfiguration config, SettingsStore store)
 {
     public const int MaxKeywords = 500, ChartDays = 90;
     public record None;
@@ -55,7 +55,8 @@ public partial class FreeRanks(SeoDb db, SearchConsole console, SearchConsoleRan
 
     static string Alpha3(int location) => new RegionInfo(Markets.Iso(location)).ThreeLetterISORegionName.ToLowerInvariant();
     int Budget => int.TryParse(config["SerpApi:MonthlyBudget"], out var n) && n >= 0 ? n : SerpApi.FreeSearches;
-    static string Month => DateTime.UtcNow.ToString("yyyy-MM");
+    // One count for each team's own key; the server team's has no name behind it.
+    string Month => DateTime.UtcNow.ToString("yyyy-MM") + (CostScope.Current is { } caller && !store.RunsServer(caller.OrganizationId) ? "|" + caller.OrganizationId : "");
     async Task<int> Used() => (await db.Database.SqlQuery<int>($"select used as \"Value\" from serpapi_usage where month = {Month}").ToListAsync()).FirstOrDefault();
 
     Task<List<Word>> Words(string projectId) => db.Database.SqlQuery<Word>(

@@ -152,7 +152,7 @@ public partial class KeywordData(DataForSeo api, Cache cache, SeoDb db)
     static readonly HashSet<string> PlaceTypes = ["City", "County", "Municipality", "DMA Region", "Region"];
     public static string PlaceLabel(string name) => string.Join(", ", name.Split(',').Select(p => p.Trim()));
 
-    public Task<List<SerpLocation>> Places(string country) => cache.GetOrSet($"serp-locations:{country.ToLowerInvariant()}", TimeSpan.FromDays(30), async () =>
+    public Task<List<SerpLocation>> Places(string country) => cache.GetOrSet(Cache.Key("serp-locations", country.ToLowerInvariant()), TimeSpan.FromDays(30), async () =>
         (await api.GetTask($"/v3/serp/google/locations/{Uri.EscapeDataString(country.ToLowerInvariant())}"))["result"].List()
             .Where(i => i["location_code"].Int() is not null && i["location_name"].Text() is not null && PlaceTypes.Contains(i["location_type"].Text() ?? ""))
             .Select(i => new SerpLocation(i["location_code"].Int()!.Value, i["location_name"].Text()!, i["location_type"].Text()!, PlaceLabel(i["location_name"].Text()!)))

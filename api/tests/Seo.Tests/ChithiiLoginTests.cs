@@ -148,13 +148,14 @@ public class ChithiiLoginTests : IAsyncLifetime
         await Open(staff, "p-home", "staff", "changed@example.com", "MEMBER");
         Assert.Equal(3L, await Sql("select count(*) from \"user\""));
         Assert.Equal(1L, await Sql("select count(*) from session s join \"user\" u on u.id = s.user_id where u.email = 'staff@example.com'"));
-        // A new team gets its owner from Chithii, and that owner has no power over the server's keys.
+        // A new team gets its owner from Chithii, and that owner has no power over what the server shares, only over their own keys.
         await Provision("p-other", "cust-other");
         using var other = Browser();
         await Open(other, "p-other", "stranger", "stranger@example.com", customer: "cust-other");
         Assert.Equal("owner", await Role("stranger@example.com"));
         Assert.DoesNotContain("acme.test", await (await other.PostAsJsonAsync("/api/rpc/projects/getProjects", new { })).Content.ReadAsStringAsync());
-        Assert.NotEqual(HttpStatusCode.OK, (await other.PostAsJsonAsync("/api/rpc/integrations/save", new { id = "ntfy", values = new Dictionary<string, string>() })).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await other.PostAsJsonAsync("/api/rpc/integrations/save", new { id = "email", values = new Dictionary<string, string>() })).StatusCode);
+        Assert.True((bool)System.Text.Json.Nodes.JsonNode.Parse(await (await other.PostAsJsonAsync("/api/rpc/integrations/list", new { })).Content.ReadAsStringAsync())!["canManage"]!);
     }
 
     [Fact]

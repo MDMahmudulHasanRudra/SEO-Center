@@ -40,8 +40,8 @@ public static partial class AuthEndpoints
 
     public static void MapAuth(this WebApplication app)
     {
-        app.MapGet("/api/sign-up-status", async (SeoDb db, Mailer mail, GoogleAuth google) =>
-            new { firstAccount = !await db.Users.AnyAsync(), chatGptSignIn = false, google = google.Configured, email = mail.Configured });
+        app.MapGet("/api/sign-up-status", async (SeoDb db, Mailer mail, GoogleAuth google, IConfiguration config) =>
+            new { firstAccount = !await db.Users.AnyAsync(), open = Features.ServerSettings.OpenSignUp(config), chatGptSignIn = false, google = google.Configured, email = mail.Configured });
         app.MapGet("/api/privacy-region", () => new { optIn = false });
 
         var auth = app.MapGroup("/api/auth").AddEndpointFilter(async (context, next) =>
@@ -54,7 +54,7 @@ public static partial class AuthEndpoints
         });
         var guarded = auth.MapGroup("").RequireRateLimiting("credentials");
 
-        guarded.MapPost("/sign-up/email", async (SignUpBody body, HttpContext http, SeoDb db, CallerService caller) =>
+        guarded.MapPost("/sign-up/email", async (SignUpBody body, HttpContext http, SeoDb db, CallerService caller, IConfiguration config) =>
         {
             var email = body.Email.Trim().ToLowerInvariant();
             if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email)) throw Bad("Invalid email", "INVALID_EMAIL");
@@ -62,7 +62,7 @@ public static partial class AuthEndpoints
             // The advisory lock makes "first visitor becomes the administrator" true for exactly one visitor.
             await using var tx = await db.Database.BeginTransactionAsync();
             await db.Database.ExecuteSqlRawAsync("select pg_advisory_xact_lock(7261)");
-            if (await db.Users.AnyAsync() && !await caller.HasPendingInvitation(email))
+            if (!Features.ServerSettings.OpenSignUp(config) && await db.Users.AnyAsync() && !await caller.HasPendingInvitation(email))
                 throw Forbidden("Registration is closed. Ask an administrator for an invitation.");
             if (await db.Users.AnyAsync(u => u.Email == email))
                 throw new Refused(422, "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL", "User already exists. Use another email.");

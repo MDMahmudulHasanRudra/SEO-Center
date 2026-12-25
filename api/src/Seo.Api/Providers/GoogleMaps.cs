@@ -9,7 +9,8 @@ public class GoogleMaps(IConfiguration config, IHttpClientFactory http, ILogger<
 {
     const string Api = "https://tile.googleapis.com";
     readonly SemaphoreSlim gate = new(1, 1);
-    (string Id, DateTimeOffset Until)? session;
+    // Google ties a map session to the key that opened it, and every team has its own.
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string Id, DateTimeOffset Until)> sessions = new();
 
     public string? Key => config["GoogleMaps:ApiKey"] is { Length: > 0 } key ? key.Trim() : null;
     /// <summary>Used without a Google key. Configurable so the free server can be swapped without an update.</summary>
@@ -32,15 +33,16 @@ public class GoogleMaps(IConfiguration config, IHttpClientFactory http, ILogger<
 
     async Task<string> Session()
     {
-        if (session is { } s && s.Until > DateTimeOffset.UtcNow.AddMinutes(5)) return s.Id;
+        var key = RequiredKey;
+        if (sessions.TryGetValue(key, out var s) && s.Until > DateTimeOffset.UtcNow.AddMinutes(5)) return s.Id;
         await gate.WaitAsync();
         try
         {
-            if (session is { } other && other.Until > DateTimeOffset.UtcNow.AddMinutes(5)) return other.Id;
-            using var response = await Send(new(HttpMethod.Post, $"{Api}/v1/createSession?key={Uri.EscapeDataString(RequiredKey)}") { Content = JsonContent.Create(new { mapType = "roadmap", language = "en-US", region = "US" }) });
+            if (sessions.TryGetValue(key, out var other) && other.Until > DateTimeOffset.UtcNow.AddMinutes(5)) return other.Id;
+            using var response = await Send(new(HttpMethod.Post, $"{Api}/v1/createSession?key={Uri.EscapeDataString(key)}") { Content = JsonContent.Create(new { mapType = "roadmap", language = "en-US", region = "US" }) });
             var body = await response.Content.ReadFromJsonAsync<JsonNode>();
             if (body?["session"].Text() is not { } id || !long.TryParse(body["expiry"].Text(), out var until)) throw Failed();
-            session = (id, DateTimeOffset.FromUnixTimeSeconds(until));
+            sessions[key] = (id, DateTimeOffset.FromUnixTimeSeconds(until));
             return id;
         }
         finally { gate.Release(); }

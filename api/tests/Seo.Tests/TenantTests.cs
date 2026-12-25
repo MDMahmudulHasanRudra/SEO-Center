@@ -327,10 +327,10 @@ public class TenantTests(TenantApp app) : IClassFixture<TenantApp>
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    // ---- Server-wide keys
+    // ---- Keys
 
     [Fact]
-    public async Task Server_keys_are_changed_only_by_the_installers_admins_and_never_shown_to_others()
+    public async Task Keys_are_changed_only_by_a_teams_admins_and_never_shown_to_others()
     {
         const string key = "sk-or-v1-0123456789abcdefSECRETTAIL";
         await app.Call("integrations/save", new { id = "google-signin", values = new Dictionary<string, string> { ["Google:ClientId"] = "123-abc.apps.googleusercontent.com", ["Google:ClientSecret"] = "GOCSPX-verysecrettail" }, anyway = true });
@@ -338,16 +338,17 @@ public class TenantTests(TenantApp app) : IClassFixture<TenantApp>
         {
             var (status, text) = await Post(who.Web, "/api/rpc/integrations/list", new JsonObject());
             Assert.Equal(HttpStatusCode.OK, status);
-            Assert.False((bool)JsonNode.Parse(text)!["canManage"]!);
+            // Another team's owner manages that team's own keys. A member manages none.
+            Assert.Equal(who == app.Stranger, (bool)JsonNode.Parse(text)!["canManage"]!);
             // Not the key, not its last letters, not the addresses and account names typed beside it.
             Assert.DoesNotContain("tail", text);
             Assert.DoesNotContain("123-abc", text);
             Assert.DoesNotContain("installers", text);
-            foreach (var function in new[] { "integrations/save", "integrations/test", "integrations/remove" })
-            {
-                (status, text) = await Post(who.Web, "/api/rpc/" + function, new JsonObject { ["id"] = "ai", ["values"] = new JsonObject { ["OpenRouter:ApiKey"] = key }, ["anyway"] = true });
-                Assert.True(status == HttpStatusCode.Forbidden, $"{who.Role} {function}: {(int)status} {text}");
-            }
+        }
+        foreach (var function in new[] { "integrations/save", "integrations/test", "integrations/remove" })
+        {
+            var (status, text) = await Post(app.Member.Web, "/api/rpc/" + function, new JsonObject { ["id"] = "ai", ["values"] = new JsonObject { ["OpenRouter:ApiKey"] = key }, ["anyway"] = true });
+            Assert.True(status == HttpStatusCode.Forbidden, $"{function}: {(int)status} {text}");
         }
         var mine = (await app.Call("integrations/list")).ToJsonString();
         Assert.DoesNotContain("verysecrettail", mine);
@@ -361,7 +362,7 @@ public class TenantTests(TenantApp app) : IClassFixture<TenantApp>
         foreach (var function in new[] { "bing/getSearches", "bing/refreshLinks" })
         {
             var (_, text) = await Post(app.Stranger.Web, "/api/rpc/" + function, new JsonObject { ["projectId"] = app.Stranger.ProjectId });
-            Assert.Contains("another team", text);
+            Assert.Contains("Connect Bing", text);
         }
     }
 }
