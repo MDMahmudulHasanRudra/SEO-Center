@@ -32,6 +32,9 @@ The examples use `http://localhost:8080`, the address of the Docker setup. With 
 | `POST /api/auth/revoke-other-sessions` | none | Signs out every device except this one |
 | `POST /api/auth/sign-in/social` | `{ "provider": "google", "callbackURL"? }` | Returns `{ "url", "redirect": true }`. The browser goes to that Google address. `PROVIDER_NOT_FOUND` until Google sign-in is saved |
 | `GET /api/auth/callback/google` | none (opened by Google) | Signs in, or links Google to the signed-in account. Failures redirect to `/auth-error?error=...` |
+| `POST /api/v1/integrations/provision`, `/connection/pause`, `/connection/resume`, `/sso/launch` | signed by Chithii's server | Connects a Chithii project to a team and opens it. See [chithii.md](chithii.md) |
+| `GET /chithii/open?code=...` | a single-use code | Signs in somebody who opened SEO Center from Chithii. See [chithii.md](chithii.md) |
+| `GET` and `POST /chithii/connect` | form field `password` | Connects an existing account to the person who came from Chithii, after its password is typed once |
 | `POST /api/auth/sign-out` | none | Ends the session and clears the cookie |
 | `GET /api/auth/get-session` | none | `{ "session", "user" }`, or `null` when not signed in |
 | `POST /api/auth/update-user` | `{ "name"?, "analyticsOptedOut"? }` | Updates the person's own details |

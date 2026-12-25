@@ -162,6 +162,10 @@ Cost words used below: **Free** (no charge), **Free plan** (free with limits), *
 - **Test:** reads the topic (it polls, and sends nothing). Shows the topic to subscribe to in the app.
 - **Common message:** "ntfy.sh did not answer properly. Try again in a minute."
 
+## Chithii
+
+Not on this page: the two servers know each other from their configuration, so there is nothing to paste. See [chithii.md](chithii.md).
+
 ## Where the sample and real data come from
 
 DataForSEO and the AI helper accept the value `sample`, which makes their features show made-up numbers or answers. The AI helper's test says so on its card. A real key replaces the sample.

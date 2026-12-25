@@ -10,6 +10,8 @@ public class Mailer(IConfiguration config)
 
     public async Task Send(string to, string subject, string html, CancellationToken stop = default)
     {
+        // Somebody from Chithii without an email address (docs/chithii.md): nobody reads this one.
+        if (to.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase)) return;
         using var client = new SmtpClient(config["Smtp:Host"], int.TryParse(config["Smtp:Port"], out var port) ? port : 587) { EnableSsl = config["Smtp:Tls"]?.ToLowerInvariant() != "false" };
         if (config["Smtp:User"] is { Length: > 0 } user) client.Credentials = new NetworkCredential(user, config["Smtp:Password"]);
         using var message = new MailMessage(config["Smtp:From"]!, to, subject, html) { IsBodyHtml = true };

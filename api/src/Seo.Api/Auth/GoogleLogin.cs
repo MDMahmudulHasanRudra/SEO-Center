@@ -90,8 +90,8 @@ public static partial class AuthEndpoints
                 }
                 else if ((user = await db.Users.FirstOrDefaultAsync(u => u.Email == identity.Email)) is not null)
                 {
-                    // Whoever typed this address when the password was made never proved it was theirs.
-                    if (!user.EmailVerified && await PasswordAccount(db, user.Id) is not null) return Fail("account_not_linked");
+                    // Whoever made the account, with a password or from Chithii, never proved the address was theirs.
+                    if (!user.EmailVerified && await db.Accounts.AnyAsync(a => a.UserId == user.Id)) return Fail("account_not_linked");
                 }
                 else
                 {

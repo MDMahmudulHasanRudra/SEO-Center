@@ -25,6 +25,10 @@ services:
       Smtp__User: ${SMTP_USER:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
+      # Opens SEO Center inside Chithii. See docs/chithii.md.
+      Chithii__Secret: ${CHITHII_SECRET:-}
+      Chithii__Origins: ${CHITHII_ORIGINS:-}
+      Chithii__HomeCustomerId: ${CHITHII_HOME_CUSTOMER_ID:-}
     volumes: ["seo_keys:/keys"]
   db:
     image: postgres:17-alpine
