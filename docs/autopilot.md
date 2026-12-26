@@ -34,19 +34,16 @@ Mail goes out from your own address and answers are read there. Gmail (and Googl
 
 ## Writing and answering
 
-<!-- check at merge: package outreach was not in this copy; everything in this section is from the plan, not from code. -->
-
 - Messages are at most 90 words: who writes and why, one or two things checked on their website, your offer, one question, your name, business and postal address, where their address was found, and how to stop.
 - Sent 09:00 to 17:00 their time on working days. New mailboxes start slowly (5, 10, 15, 25, 35, then 50 a day); your own limit counts when it is lower. At most three a day to one company domain.
 - Up to two follow-ups, after 4 and 10 days, none after any answer.
 - Answers are read every five minutes. Simple questions are answered from your facts only; prices, refunds, legal matters, anger and anything unsure wait for you.
-- It pauses itself when too many mails come back, or on a legal threat.
+- It pauses itself when too many mails come back (more than 3 in 100), when a mail server refuses it as unwanted, or on a legal threat.
+- Approving messages and answering by hand needs the right to manage integrations. With "ask me first" on, automatic answers wait for a yes too.
 
 ## The law
 
-This is not legal advice; you are responsible for what is sent in your name. The design is careful: where a country's rule is unclear or needs consent first, nobody there is written to unless they asked (for example Germany and other EU countries, Australia, the UAE, and named people in Bangladesh). Every first message carries the sender's postal address and a way to stop.
-
-<!-- check at merge: compare the countries above with OutreachRules (package outreach). -->
+This is not legal advice; you are responsible for what is sent in your name. The design is careful: where a country's rule is unclear or needs consent first, nobody there is written to unless they asked. Today a first email is possible to business addresses in the United States, Canada, the United Kingdom (companies only), Singapore, India and Bangladesh (only general addresses such as info@). Every other country is a no. The table with its sources is `OutreachRules.cs`; have it checked by somebody who knows your country's law. Every first message carries the sender's postal address and a way to stop.
 
 ## Forms on your website
 

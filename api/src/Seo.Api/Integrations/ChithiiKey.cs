@@ -29,7 +29,7 @@ public partial class ChithiiKey(PublicWeb web, IConfiguration config) : IIntegra
                     new("In Chithii, make an API key that may add leads (leads:write), then paste it here and save.", Default, "Open Chithii"),
                     new(hook is null ? "After saving, this card shows your webhook address. Add it in Chithii, then paste the webhook's secret here."
                         : $"In Chithii, add a webhook for \"lead stage changed\" with this address: {hook} Then paste its secret here."),
-                    new("To have interested people chat with you, paste your chat link or website chat key from Chithii."),
+                    new("To have interested people chat with you, paste your chat link or website chat key from Chithii. The chat's own link must be switched on there."),
                     new(chat is null ? "Chithii's chat can sit on your own website too: once the chat key is saved, the code to paste appears here."
                         : $"For a chat on your own website, paste this before </body> on every page: <script src=\"{Base(config["Chithii:Url"])}/api/webchat/widget.js\" data-key=\"{chat}\" async></script>"),
                 ],
