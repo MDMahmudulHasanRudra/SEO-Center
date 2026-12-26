@@ -119,7 +119,8 @@ export function LeadsPage({ projectId }: { projectId: string }) {
     onError: () => toast.error("That didn't move. Try again."),
   });
   const download = useMutation({
-    mutationFn: () => exportLeads(filter),
+    mutationFn: () =>
+      exportLeads(view === "board" ? { ...filter, stage: undefined } : filter),
     onSuccess: ({ csv, count }) => {
       // The mark at the start makes Excel read Bangla correctly.
       const url = URL.createObjectURL(
