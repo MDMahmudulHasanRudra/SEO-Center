@@ -32,6 +32,53 @@ public static partial class KeyShapes
     [GeneratedRegex(@"^[\w-]+\.apps\.googleusercontent\.com$")] private static partial Regex GoogleClient();
     [GeneratedRegex(@"^[A-Za-z0-9_.\-]{16,200}$")] private static partial Regex LongWord();
 
+    // Keys and passwords inside a longer text. Mirrors web/src/client/features/chat-box/secrets.ts: change both together.
+    static readonly (string Label, Regex Shape)[] Inside =
+    [
+        ("Google file", Secret(@"^\s*\{(?=[\s\S]*""(client_secret|private_key)"")[\s\S]*$")),
+        ("Private key", Secret(@"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)")),
+        ("Discord webhook", Secret(@"https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+")),
+        ("Slack webhook", Secret(@"https://hooks\.slack\.com/services/[\w/-]+")),
+        ("Telegram bot key", Secret(@"(?<![\w-])\d{5,}:[\w-]{30,}")),
+        ("Google key", Secret(@"(?<![\w-])AIza[\w-]{30,}")),
+        ("Google secret", Secret(@"(?<![\w-])GOCSPX-[\w-]{10,}")),
+        ("OpenRouter key", Secret(@"(?<![\w-])sk-or-[\w-]{8,}")),
+        ("AI key", Secret(@"(?<![\w-])sk-[A-Za-z0-9_-]{16,}")),
+        ("Groq key", Secret(@"(?<![\w-])gsk_\w{8,}")),
+        ("Chithii AI key", Secret(@"(?<![\w-])rudra_\w{8,}")),
+        ("Chithii key", Secret(@"(?<![\w-])ga_[A-Za-z0-9_-]{16,}")),
+        ("Tavily key", Secret(@"(?<![\w-])tvly-[\w-]{8,}")),
+        ("Open PageRank key", Secret(@"(?<![\w-])opr_\w{8,}")),
+        ("GitHub token", Secret(@"(?<![\w-])(gh[pousr]_\w{20,}|github_pat_\w{20,})")),
+        ("Brevo key", Secret(@"(?<![\w-])x(keysib|smtpsib)-[\w-]{16,}")),
+        ("SendGrid key", Secret(@"(?<![\w-])SG\.[\w-]{16,}\.[\w-]{16,}")),
+        ("Service key", Secret(@"(?<![\w-])(shpat_|cfut_|whsec_)[\w-]{16,}")),
+        // WordPress shows six groups of four; ordinary words never carry a digit or a capital inside.
+        ("Password", Secret(@"(?<![\w-])(?=(?:[A-Za-z0-9]{4} ){0,5}[A-Za-z]{0,3}(?:\d|(?<=[A-Za-z0-9])[A-Z]))(?:[A-Za-z0-9]{4} ){5}[A-Za-z0-9]{4}(?![\w-])")),
+        // "password: …": only the part after the words is hidden.
+        ("Password", Secret(@"(?<=(?i:password|passwd|pwd|passcode|app password|secret|token|api[ _-]?key|পাসওয়ার্ড)\s{0,3}(?:[:=]|->)\s{0,3})((?:[a-z]{4} ){3}[a-z]{4}(?![\w])|[^\s\[\]]{6,})")),
+        ("Password", Secret(@"(?<=(?i:password|passwd|pwd|passcode|api[ _-]?key|পাসওয়ার্ড)(?i:\s+is)?\s+)((?:[a-z]{4} ){3}[a-z]{4}(?![\w])|(?=[^\s]*[0-9!@#$%^&*])[^\s\[\]]{6,})")),
+    ];
+    static Regex Secret(string pattern) => new(pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    // One long word on its own, with letters and digits, that is no address and no ordinary slug.
+    [GeneratedRegex(@"^(?![a-z]+(-[a-z0-9]+)+$)(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{24,200}$")] private static partial Regex LoneKey();
+
+    /// <summary>The text with every key and password replaced by a label and its last four characters.</summary>
+    public static (string Text, bool Found) Mask(string text)
+    {
+        var found = false;
+        string Hide(string label, string value)
+        {
+            found = true;
+            var tail = value.TrimEnd('"', '\'', '}', ' ', '\r', '\n', '-');
+            return label is "Password" or "Google file" or "Private key" ? $"[{label} ••••]" : $"[{label} ••••{tail[^Math.Min(4, tail.Length)..]}]";
+        }
+        foreach (var (label, shape) in Inside) text = shape.Replace(text, m => Hide(label, m.Value));
+        if (!found && LoneKey().IsMatch(Clean(text))) text = Hide("Key", Clean(text));
+        return (text, found);
+    }
+
     /// <summary>Takes off what gets copied along with a key: spaces, quotes, "NAME=" from a .env line.</summary>
     public static string Clean(string text)
     {
@@ -52,6 +99,7 @@ public static partial class KeyShapes
             _ when key.StartsWith("rudra_") => [Ai("chithii", "Chithii AI (AI helper)", key)],
             _ when key.StartsWith("gsk_") => [Ai("groq", "Groq (AI helper)", key)],
             _ when key.StartsWith("tvly-") => [Search("tavily", "Tavily (web search)", key)],
+            _ when key.StartsWith("ga_") => [One("chithii", "Chithii (customer chat)", "Chithii:ApiKey", key)],
             _ when key.StartsWith("opr_") => [One("openpagerank", "Open PageRank", "OpenPageRank:ApiKey", key)],
             // One Google Cloud key can belong to any of these.
             _ when key.StartsWith("AIza") => [One("google-api", "Google speed tests", "Google:ApiKey", key), Ai("gemini", "Google Gemini (AI helper)", key), One("google-maps", "Google map pictures", "GoogleMaps:ApiKey", key)],
@@ -62,6 +110,8 @@ public static partial class KeyShapes
             _ when SlackHook().IsMatch(key) => [One("slack", "Slack alerts", "Slack:WebhookUrl", key)],
             _ => [],
         };
+        // OpenAI, Claude and DeepSeek keys: none of the services below can use them, so none is offered them.
+        if (sure.Count == 0 && key.StartsWith("sk-")) return (false, []);
         if (sure.Count > 0 || !LongWord().IsMatch(key)) return (sure.Count > 0, sure);
         return (false,
         [
@@ -83,8 +133,10 @@ public partial class IntegrationsPage
         MustManage(ctx);
         if (input.Text.Length > 2000) throw AppError.Invalid("That is too long to be a key.");
         var (sure, guesses) = KeyShapes.Recognize(KeyShapes.Clean(input.Text));
+        if (KeyShapes.Clean(input.Text).StartsWith("sk-") && guesses.Count == 0)
+            return Answer(false, "This looks like an OpenAI, Claude or DeepSeek key. Open the AI helper card, choose “Another service” and paste it there.");
         // The shared services are not this team's to change.
-        guesses = guesses.Where(g => MayManage(ctx, Find(g.Integration).Info)).ToList();
+        guesses = guesses.Where(g => All.Any(i => i.Info.Id == g.Integration && MayManage(ctx, i.Info) && g.Values.Keys.All(k => i.Info.Fields.Any(f => f.Key == k)))).ToList();
         if (guesses.Count == 0) return Answer(false, "That doesn't look like a key we know. Copy only the key itself, or use the card of that service below.");
         KeyShapes.Guess? chosen;
         if (input.Choice is { } choice) chosen = guesses.FirstOrDefault(g => g.Id == choice) ?? throw AppError.Invalid("This key can't be used for that service.");
