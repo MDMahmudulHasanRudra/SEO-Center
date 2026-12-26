@@ -12,7 +12,7 @@ using Seo.Api.Providers;
 namespace Seo.Api.Jobs;
 
 /// <summary>Monday's email: last week's search numbers against the week before, for people who asked for it.</summary>
-public class WeeklyReport(SeoDb db, SearchConsole console, RankTracking ranks, SiteAudit audits, Mailer mail, CallerService callers, AppAddress address, Alerts.AlertSender alerts, ILogger<WeeklyReport> log)
+public class WeeklyReport(SeoDb db, SearchConsole console, RankTracking ranks, SiteAudit audits, Mailer mail, CallerService callers, AppAddress address, Alerts.AlertSender alerts, Autopilot.AutopilotNumbers autopilot, ILogger<WeeklyReport> log)
 {
     const int ComparedRows = 1000;
     static readonly CultureInfo En = CultureInfo.InvariantCulture;
@@ -147,8 +147,10 @@ public class WeeklyReport(SeoDb db, SearchConsole console, RankTracking ranks, S
             var issues = await audits.IssueGroups(audit.Id);
             extra += $"<h2 style=\"font-size:16px;margin:28px 0 4px\">Site audit</h2><p style=\"margin:0\">{issues.Where(i => i.Severity == "critical").Sum(i => i.Count)} critical, {Count(issues.Where(i => i.Severity == "warning").Sum(i => i.Count), "warning")} ({Count(audit.PagesCrawled, "page")} crawled on {Schedule.Parse(done).ToString("MMM d", En)})</p>";
         }
+        var work = await autopilot.WeekLines(ctx.ProjectId, monday);
+        if (work.Length > 0) extra += $"<h2 style=\"font-size:16px;margin:28px 0 4px\">Autopilot</h2>{string.Concat(work.Select(l => $"<p style=\"margin:0\">{Html(l)}</p>"))}";
         var dates = $"{DateTime.Parse(week.Start, En).ToString("MMM d", En)} – {DateTime.Parse(week.End, En).ToString("MMM d, yyyy", En)}";
-        var text = $"Clicks {now.Clicks.ToString("N0", En)} ({Percent(now.Clicks, old.Clicks).Text}), impressions {now.Impressions.ToString("N0", En)} ({Percent(now.Impressions, old.Impressions).Text}), average position {now.Position.ToString("F1", En)}." + (tracked > 0 ? $" Rank tracking: {up} up, {down} down." : "");
+        var text = $"Clicks {now.Clicks.ToString("N0", En)} ({Percent(now.Clicks, old.Clicks).Text}), impressions {now.Impressions.ToString("N0", En)} ({Percent(now.Impressions, old.Impressions).Text}), average position {now.Position.ToString("F1", En)}." + (tracked > 0 ? $" Rank tracking: {up} up, {down} down." : "") + string.Concat(work.Select(l => "\n" + l));
         static string PagePath(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.PathAndQuery : url;
         return ($"{ctx.Project.Name}: your search week, {dates}", $"""
             <div style="font-family:system-ui,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1a1a1a;font-size:15px;line-height:1.5">
