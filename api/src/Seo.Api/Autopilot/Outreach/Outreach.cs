@@ -101,7 +101,7 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
     public async Task<Refusal?> Gate(Project project, Lead lead, Msg message, MailboxStatus box)
     {
         var row = await state.Read(project.Id);
-        var form = message.Step is null && lead.Consent is not null && !await Wrote(lead.Id);
+        var form = await IsFormAnswer(lead, message);
         if (!await Allowed(project, message)) return new(row.PausedAt is null ? "Finding customers is switched off." : "The autopilot is paused.");
         if (lead.Email is not { } email) return new("There is no email address.", true);
         if (lead.Stage is Stage.Won or Stage.Lost) return new("This lead is closed.", true);
@@ -142,6 +142,10 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
         return null;
     }
 
+    /// <summary>The first mail to somebody who asked in a form to be contacted.</summary>
+    async Task<bool> IsFormAnswer(Lead lead, Msg message) => message.Step is null && lead.Consent is not null && !await Wrote(lead.Id)
+        && !await db.Database.SqlQuery<bool>($"select exists (select 1 from lead_messages where lead_id = {lead.Id} and direction = 'out' and status in ('sent', 'unknown')) as \"Value\"").SingleAsync();
+
     /// <summary>A person pressing send only has to respect the pause button; the program also the switch of its half.</summary>
     async Task<bool> Allowed(Project project, Msg message) => message.Step is null && message.ApprovedBy is not null
         ? (await state.Read(project.Id)).PausedAt is null : await state.Runs(project.Id, Half.Customers);
@@ -179,7 +183,7 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
             if (await Gate(project, lead, message, box) is { } late) return await Refused(message, late);
         }
 
-        var form = message.Step is null && lead.Consent is not null && !await Wrote(lead.Id);
+        var form = await IsFormAnswer(lead, message);
         var (text, unsubscribe) = (message.Body, (string?)null);
         if (message.Step is not null || form)
         {
@@ -363,6 +367,8 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
         if (!row.On(Half.Customers)) return;
         var box = await mailbox.Status(stop);
         if ((await Blockers(row, box)).Count > 0) return;
+        // "Ask me each time" was switched on: what nobody has said yes to waits again.
+        if (row.AskCustomers) await db.Database.ExecuteSqlAsync($"update lead_messages set status = 'waiting' where project_id = {project.Id} and direction = 'out' and status = 'queued' and approved_by is null and (step = 1 or step is null)");
         await FollowUps(project, row.Profile);
         if (row.AskCustomers) await Drafts(project, row.Profile, stop);
 
@@ -372,10 +378,14 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
         foreach (var message in await Messages("m.project_id = {0} and m.direction = 'out' and m.status = 'queued' and m.step is not null and (m.send_after is null or m.send_after <= {1}) order by m.step desc, m.created_at limit 20", project.Id, now))
             if (await Deliver(project, message.Id, false, stop) is null) { await LogSent(project.Id, row.Profile); return; }
         if (row.AskCustomers || limit.NewReached) return;
+        var read = 0;
         foreach (var candidate in await Candidates(project, 40))
         {
+            // Reading a website takes a while: the rest wait for the next turn.
+            if (read == 5) return;
             if (!OutreachRules.OfficeHours(candidate.Country, row.Profile.TimeZone, clock.Now())) continue;
             if (await mailbox.Reachable(candidate.Email!, stop) == false) { await Skip(project.Id, candidate, "Their address does not take mail."); continue; }
+            read++;
             if (await Compose(project, row.Profile, candidate, stop) is not var (lead, draft)) continue;
             if (await Add(project.Id, lead.Id, 1, "queued", draft) is not { } id) continue;
             if (await Deliver(project, id, true, stop) is null) await LogSent(project.Id, row.Profile);

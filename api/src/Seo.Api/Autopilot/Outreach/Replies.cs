@@ -177,6 +177,8 @@ public partial class Replies(SeoDb db, AutopilotState state, LeadBook book, IMai
     {
         var text = Own(message.Body);
         if (await book.Blocked(project.OrganizationId, lead.Email, lead.Domain, lead.Phone)) return "unsubscribe";
+        // Paused: no model is asked and nothing is handed anywhere. The owner is told instead.
+        if (!await state.Runs(project.Id, Half.Customers)) return await Person(lead, $"{lead.Name} answered. Read it and write back.");
         if (NeedsPerson(message.Body)) return await Person(lead, $"{lead.Name} asks about money or something only you can answer. Write back to them.");
         if (!ai.Configured) return await Person(lead, $"{lead.Name} answered. Read it and write back.");
         var label = (await ai.Ask<Label>("outreach-label", "A business answered our first email. Say what their answer is: interested (wants to go on), question, not-now, unsubscribe (wants no more mail), out-of-office, wrong-person, person-needed (angry, legal, price, refund, or you are not sure). " +

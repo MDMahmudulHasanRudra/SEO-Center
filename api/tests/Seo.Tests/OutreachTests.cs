@@ -423,6 +423,43 @@ public class OutreachTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Paused_nothing_is_handed_over_and_no_model_is_asked()
+    {
+        var (lead, sent) = await Written();
+        await db.Database.ExecuteSqlAsync($"update autopilot set paused_at = now()");
+        ai.Label = "interested";
+        var asked = ai.Calls;
+        await Receive(Reply(sent, lead.Email!, "Sounds good."));
+        await SendDueAnswers();
+        Assert.Empty(handover.Given);
+        Assert.Equal(asked, ai.Calls);
+        Assert.Single(box.Sent);
+        Assert.Equal(1, await Needs("reply"));
+    }
+
+    [Fact]
+    public async Task Switching_to_ask_holds_what_was_queued_by_itself()
+    {
+        var lead = await Lead("Rahman Dental");
+        await outreach.Add(app.ProjectId, lead.Id, 1, "queued", new("s", "b", [], false));
+        await db.Database.ExecuteSqlAsync($"update autopilot set ask_customers = true");
+        await Turns(2);
+        Assert.Empty(box.Sent);
+        Assert.Equal("waiting", Assert.Single(await Out(lead.Id)).Status);
+    }
+
+    [Fact]
+    public async Task A_person_can_answer_a_form_lead_again_after_the_first_answer()
+    {
+        var lead = await Lead("Berlin Praxis", "DE", signal: false, consent: new(now, "Yes, contact me", "form"));
+        await replies.Forms(project);
+        await replies.SendAnswers(project);
+        var id = (await outreach.Add(app.ProjectId, lead.Id, null, "queued", new("Re", "One more thing.", [], false), approvedBy: "owner"))!;
+        Assert.Null(await outreach.Deliver(project, id));
+        Assert.Equal(2, box.Sent.Count);
+    }
+
+    [Fact]
     public async Task Questions_are_answered_from_the_facts_only_once_a_day_and_money_goes_to_a_person()
     {
         var (lead, sent) = await Written();
