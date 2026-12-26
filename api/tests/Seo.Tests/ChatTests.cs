@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Seo.Api.Auth;
 using Seo.Api.Autopilot;
+using Seo.Api.Core;
 using Seo.Api.Data;
 using Seo.Api.Features;
 using Seo.Api.Integrations;
