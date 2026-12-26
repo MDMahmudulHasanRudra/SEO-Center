@@ -20,6 +20,7 @@ import {
   getDashboardOverview,
 } from "@/serverFunctions/dashboard";
 import { GettingStarted } from "./GettingStarted";
+import { AutopilotCard } from "@/client/features/autopilot/AutopilotCard";
 import { useConnection } from "@/client/features/connect/ConnectCard";
 import {
   DashboardAgentCard,
@@ -157,6 +158,7 @@ export function DashboardPage({
 
       {tab === "overview" ? (
         <>
+          <AutopilotCard projectId={projectId} />
           <GettingStarted
             projectId={projectId}
             activation={activation}
