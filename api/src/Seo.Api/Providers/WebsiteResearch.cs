@@ -61,7 +61,7 @@ public partial class WebsiteResearch(SeoDb db, OpenRouter model, DataForSeo api,
             competitors = known.Select(c => new { c.Name, c.Domain, c.Notes }), websitePages = pages, savedTopics = saved.Length > 0 ? saved : null,
         };
 
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        using var limit = new CancellationTokenSource(model.Allow(TimeSpan.FromSeconds(120)));
         var (sources, searched, noSearch) = (new HashSet<string>(), false, false);
         Draft? draft = null;
         try

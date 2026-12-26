@@ -13,6 +13,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
         Cost.FreeTier, "Free plans have daily limits, and one check of this connection uses one small request. Google may use text sent on its free plan to improve its products, and people may read it, so send nothing private. In the EEA, Switzerland and the UK Google requires its paid plan.",
         [
             new("Choose a provider. To start free, keep Google Gemini."),
+            new("Chithii AI: our own server, for people who have an account there. Create a key and copy it.", "https://ai.chithii.com/keys", "Get a Chithii AI key"),
             new("Gemini: sign in with Google, press Create API key and copy it.", "https://aistudio.google.com/apikey", "Get a Gemini key"),
             new("Or OpenRouter: create a key. Its free models are used unless you type another.", "https://openrouter.ai/settings/keys", "Get an OpenRouter key"),
             new("Or Groq: create a key.", "https://console.groq.com/keys", "Get a Groq key"),
@@ -23,7 +24,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
         [
             new("Ai:Provider", "Provider", "select", Default: "gemini", Choices:
             [
-                new("gemini", "Google Gemini (free plan)"), new("openrouter", "OpenRouter (free models)"), new("groq", "Groq (free plan)"), new("mistral", "Mistral (free plan)"),
+                new("gemini", "Google Gemini (free plan)"), new("openrouter", "OpenRouter (free models)"), new("groq", "Groq (free plan)"), new("mistral", "Mistral (free plan)"), new("chithii", "Chithii AI (our own server)"),
                 new("ollama", "Ollama on this computer", OnServer: true), new("lmstudio", "LM Studio on this computer", OnServer: true), new("other", "Other (OpenAI-compatible)"),
             ]),
             new("Ai:ApiKey", "API key", Required: false, Help: "Not needed for AI on this computer. After changing the provider, paste that provider's key."),
@@ -50,9 +51,9 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
             return Check.Bad($"This looks like a key from {AiProvider.All.First(p => p.Id == other).Name}.", "Choose that provider above, or paste the key of the one you chose.");
         try
         {
-            // Listing models costs nothing: used where a request could cost money or be slow to start.
+            // Listing models costs nothing: used where a request could cost money, be slow to start or have to queue.
             var free = setup.Model is { } m && (m.EndsWith(":free") || m == "openrouter/free");
-            if (provider.OwnAddress || provider.Id == "openrouter" && !free)
+            if (provider.OwnAddress || provider.Slow || provider.Id == "openrouter" && !free)
             {
                 var (status, body) = await Ask(setup, provider.Id == "openrouter" ? "/key" : "/models", null, stop);
                 if (status != 200) return Failed(setup, status, body);
@@ -81,7 +82,7 @@ public class AiModel(IHttpClientFactory http, PublicWeb web) : IIntegration
         }
     }
 
-    static string? LooksLike(string? key) => key switch { null => null, _ when key.StartsWith("gsk_") => "groq", _ when key.StartsWith("sk-or-") => "openrouter", _ when key.StartsWith("AIza") => "gemini", _ => null };
+    static string? LooksLike(string? key) => key switch { null => null, _ when key.StartsWith("rudra_") => "chithii", _ when key.StartsWith("gsk_") => "groq", _ when key.StartsWith("sk-or-") => "openrouter", _ when key.StartsWith("AIza") => "gemini", _ => null };
     static JsonNode? Parse(string text) { try { return JsonNode.Parse(text); } catch (JsonException) { return null; } }
 
     static Check Failed(AiSetup setup, int status, string body)

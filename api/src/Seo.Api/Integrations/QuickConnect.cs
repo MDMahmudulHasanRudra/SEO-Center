@@ -49,6 +49,7 @@ public static partial class KeyShapes
         {
             _ when key.Any(char.IsWhiteSpace) => [],
             _ when key.StartsWith("sk-or-") => [Ai("openrouter", "OpenRouter (AI helper)", key)],
+            _ when key.StartsWith("rudra_") => [Ai("chithii", "Chithii AI (AI helper)", key)],
             _ when key.StartsWith("gsk_") => [Ai("groq", "Groq (AI helper)", key)],
             _ when key.StartsWith("tvly-") => [Search("tavily", "Tavily (web search)", key)],
             _ when key.StartsWith("opr_") => [One("openpagerank", "Open PageRank", "OpenPageRank:ApiKey", key)],

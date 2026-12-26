@@ -34,6 +34,8 @@ public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache
     AiSetup Setup => AiSetup.From(k => config[k]);
     public bool Configured => Setup.Configured;
     public bool Sample => Setup.Sample;
+    /// <summary>How long to wait for work that usually takes this long. The longest, 2 minutes, stays under the 5 at which nginx gives up.</summary>
+    public TimeSpan Allow(TimeSpan usual) => Setup.Provider.Slow ? usual * 2.4 : usual;
     public string Model => Setup.Model ?? "";
 
     AiSetup Ready() => Setup is { Configured: true } setup ? setup : throw new AppError("AUTH_CONFIG_MISSING", "Connect an AI helper on the Integrations page to use this.");
@@ -111,6 +113,8 @@ public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache
             if (body["max_tokens"].Int() is < 2048) body["max_tokens"] = 2048;
             foreach (var tool in body["tools"].List()) Loosen(tool["function"]?["parameters"]);
         }
+        // An answer without a limit could outlast the wait for it.
+        if (setup.Provider.Slow) body["max_tokens"] = Math.Min(body["max_tokens"].Int() ?? int.MaxValue, 2500);
         if (setup.Provider.Id == "groq" && body["max_tokens"] is { } most) { body.Remove("max_tokens"); body["max_completion_tokens"] = most.DeepClone(); }
     }
 

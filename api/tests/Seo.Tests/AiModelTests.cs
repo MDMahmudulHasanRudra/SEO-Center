@@ -140,6 +140,24 @@ public class AiModelTests(App app) : IClassFixture<App>
         Assert.NotNull(body["tools"]);
     }
 
+    [Fact]
+    public async Task Chithii_ai_uses_the_model_that_is_there_and_keeps_answers_short()
+    {
+        await using var fake = await Fake.Start();
+        fake.Answer = asked => asked.Path.EndsWith("/models") ? new(200, """{"data":[{"id":"loaded-model"}]}""") : Said("""{"name":"Acme","tags":["a"]}""");
+        Assert.NotNull(await Router(fake, Settings("chithii")).Ask<Answered>("x", "s", new { }, Wanted, "high", 16_000, default));
+        var body = fake.Got[^1].Body!;
+        Assert.Equal(("loaded-model", 2500), ((string)body["model"]!, (int)body["max_tokens"]!));
+        Assert.NotNull(body["response_format"]);
+        Assert.Null(body["reasoning_effort"]);
+        Assert.Equal("Bearer test-key-123456", fake.Got[^1].Auth);
+        Assert.Equal(TimeSpan.FromMinutes(2.4), Router(fake, Settings("chithii")).Allow(TimeSpan.FromMinutes(1)));
+        Assert.Equal(TimeSpan.FromMinutes(1), Router(fake, Settings("gemini")).Allow(TimeSpan.FromMinutes(1)));
+
+        await Router(fake, Settings("chithii")).Chat(Hello(), "x");
+        Assert.Equal(2500, (int)fake.Got[^1].Body!["max_tokens"]!);
+    }
+
     [Theory]
     [InlineData("gemini", 400, """[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]""", "AUTH_CONFIG_MISSING", "did not accept the API key")]
     [InlineData("mistral", 401, """{"detail":"Invalid API Key"}""", "AUTH_CONFIG_MISSING", "did not accept")]
@@ -185,6 +203,14 @@ public class AiModelTests(App app) : IClassFixture<App>
         Assert.Equal(("/v1/models", (string?)null), (fake.Got.Single().Path, fake.Got.Single().Auth));
         Assert.False((await Try(Settings("ollama", model: "missing"))).Ok);
         Assert.False((await Try(Settings("gemini", "gsk_abc"))).Ok);
+        Assert.False((await Try(Settings("gemini", "rudra_abc"))).Ok);
+
+        fake.Got.Clear();
+        var own = await Try(Settings("chithii", "rudra_abc"));
+        Assert.True(own.Ok, own.Message);
+        Assert.Equal(("/v1/models", (string?)"Bearer rudra_abc"), (fake.Got.Single().Path, fake.Got.Single().Auth));
+        fake.Answer = _ => new(401, "");
+        Assert.Contains("did not accept the API key", (await Try(Settings("chithii", "rudra_abc"))).Message);
         Assert.True((await Try(Settings("gemini", "sample"))).Ok);
 
         var listed = (await app.Call("integrations/list"))["items"]!.AsArray().Single(i => (string)i!["id"]! == "ai")!;
