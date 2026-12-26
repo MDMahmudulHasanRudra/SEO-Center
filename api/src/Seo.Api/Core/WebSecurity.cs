@@ -125,7 +125,7 @@ public static class WebSecurity
     public static string SafePath(PathString path)
     {
         var parts = (path.Value ?? "").Split('/');
-        if (parts.Length > 2 && parts[1] is "s" or "e" or "report-map") parts[2] = "…";
+        if (parts.Length > 2 && parts[1] is "s" or "e" or "report-map" or "u" or "hooks") parts[^1] = parts[2] = "…";
         return string.Join('/', parts);
     }
 

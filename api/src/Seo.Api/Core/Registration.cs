@@ -9,6 +9,8 @@ namespace Seo.Api.Core;
 public class ServiceAttribute(ServiceLifetime lifetime = ServiceLifetime.Scoped) : Attribute
 {
     public ServiceLifetime Lifetime { get; } = lifetime;
+    /// <summary>The interface others ask for, when there is one.</summary>
+    public Type? As { get; init; }
 }
 
 /// <summary>Runs the method on a schedule (cron, UTC). The class must be registered; the method takes no arguments.</summary>
@@ -25,7 +27,7 @@ public static class Registration
     public static void AddMarkedServices(this IServiceCollection services)
     {
         foreach (var type in Types)
-            if (type.GetCustomAttribute<ServiceAttribute>() is { } mark) services.Add(new(type, type, mark.Lifetime));
+            if (type.GetCustomAttribute<ServiceAttribute>() is { } mark) services.Add(new(mark.As ?? type, type, mark.Lifetime));
     }
 
     public static void AddMarkedJobs(this IRecurringJobManager jobs)

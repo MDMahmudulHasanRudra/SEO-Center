@@ -1,6 +1,6 @@
 import { fn } from "@/api/fn";
 
-export type AlertKind = "monitor" | "audit" | "search" | "weekly";
+export type AlertKind = "monitor" | "audit" | "search" | "weekly" | "autopilot";
 
 export type AlertChannel = {
   id: string;

@@ -29,6 +29,7 @@ const GROUPS: [Integration["group"], string][] = [
   ["start", "Start here, free"],
   ["google", "Google"],
   ["ai", "AI helper"],
+  ["customers", "Customers and messages"],
   ["data", "Search data"],
   ["alerts", "Alerts"],
   ["advanced", "Advanced"],
