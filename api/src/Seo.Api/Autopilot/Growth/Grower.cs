@@ -89,11 +89,12 @@ public class Grower(SeoDb db, AutopilotState state, ISiteWriter writer, ILivePag
         var recent = (await db.Database.SqlQuery<string>($"select url as \"Value\" from site_changes where project_id = {project.Id} and url is not null and created_at > now() - make_interval(days => {Recipes.DaysBetween})").ToListAsync()).Select(Recipes.Key).ToHashSet();
 
         var row = await state.Read(project.Id);
-        var (made, asked, tries) = (0, 0, 0);
+        var (made, asked, failed, tries) = (0, 0, 0, 0);
         foreach (var candidate in Candidates(project, row.Profile, data, pages, stop))
         {
             // The number of tries is bounded too: each may read a page and ask the AI helper.
-            if (made + asked >= room || tries >= 25) break;
+            // Failed ones count too; three of them mean the website is not taking changes today.
+            if (made + asked + failed >= room || failed >= 3 || tries >= 25) break;
             if (recent.Contains(Recipes.Key(candidate.Url))) continue;
             tries++;
             try
@@ -105,7 +106,8 @@ public class Grower(SeoDb db, AutopilotState state, ISiteWriter writer, ILivePag
                 var result = await writer.Propose(project.Id, change, row.AskSeo, stop);
                 recent.Add(Recipes.Key(candidate.Url));
                 if (result.Status == "applied") made++;
-                else if (result.Status != "failed") asked++;
+                else if (result.Status == "failed") failed++;
+                else asked++;
             }
             catch (AppError e) { log.LogWarning("A change for {Url} was not possible: {Message}", candidate.Url, e.Message); }
         }

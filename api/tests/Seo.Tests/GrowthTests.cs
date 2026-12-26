@@ -27,11 +27,12 @@ public class GrowthTests(App app) : IClassFixture<App>
     class FakeWriter(SeoDb db) : ISiteWriter
     {
         public string? Site = "wordpress";
+        public Dictionary<string, PageSnapshot> Bodies { get; } = [];
         public List<(ProposedChange Change, bool Ask)> Proposed { get; } = [];
         public List<string> Undone { get; } = [];
         public List<string> Applied { get; } = [];
         public Task<string?> Kind(string projectId) => Task.FromResult(Site);
-        public Task<PageSnapshot?> Read(string projectId, string url, CancellationToken stop = default) => Task.FromResult<PageSnapshot?>(null);
+        public Task<PageSnapshot?> Read(string projectId, string url, CancellationToken stop = default) => Task.FromResult(Bodies.GetValueOrDefault(url));
         public async Task<ChangeResult> Propose(string projectId, ProposedChange change, bool ask, CancellationToken stop = default)
         {
             Proposed.Add((change, ask));
@@ -205,6 +206,28 @@ public class GrowthTests(App app) : IClassFixture<App>
         Assert.All(w.Writer.Proposed, p => { Assert.False(p.Ask); Assert.Null(p.Change.Edit.SeoTitle); Assert.StartsWith("We make red leather shoes", p.Change.Edit.SeoDescription); });
         await w.Grower.Grow(w.Project);
         Assert.Equal(5, w.Writer.Proposed.Count);
+    }
+
+    [Fact]
+    public async Task A_link_is_added_only_where_the_body_may_change_and_a_fall_is_told_once()
+    {
+        var cut = DateTime.UtcNow.AddDays(-20).ToString("yyyy-MM-dd");
+        await Console(body => body["dimensions"]!.AsArray().Count == 2 ? [Row(5, 300, 12, "leather care", "https://acme.test/care")]
+            : [Row(string.CompareOrdinal((string)body["endDate"]!, cut) < 0 ? 90 : 20, 1000, 6, "https://acme.test/old")]);
+        var w = await Start();
+        await Audit(w, ("https://acme.test/builder", "Page builder page", "d"), ("https://acme.test/blog", "Our blog", "d"));
+        await w.Db.Database.ExecuteSqlAsync($"update audit_pages set word_count = 400");
+        foreach (var (url, editable) in new[] { ("https://acme.test/builder", false), ("https://acme.test/blog", true) })
+        {
+            w.Live.Pages[url] = Page(url);
+            w.Writer.Bodies[url] = new(url, "post", "1", "t", null, null, "<p>Good leather care keeps shoes soft.</p>", null, editable);
+        }
+        await w.Grower.Grow(w.Project);
+        var (change, _) = Assert.Single(w.Writer.Proposed);
+        Assert.Equal(("internal-link", "https://acme.test/blog"), (change.Recipe, change.Url));
+        Assert.Equal("<p>Good <a href=\"https://acme.test/care\">leather care</a> keeps shoes soft.</p>", change.Edit.Html);
+        await w.Grower.Grow(w.Project);
+        Assert.Single(await w.Db.Database.SqlQuery<string>($"select text as \"Value\" from autopilot_log where kind = 'falling'").ToListAsync());
     }
 
     [Fact]
