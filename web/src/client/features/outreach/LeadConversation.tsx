@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { draftMessage, replyMessage, thread } from "@/api/messages";
 import { Btn, SectionMessage, SkeletonRows } from "@/client/components/optic";
+import { formatTime } from "@/client/lib/relative-time";
 import { useMessageAction } from "@/client/features/outreach/useMessageAction";
 
 const states: Record<string, string> = {
@@ -64,7 +65,7 @@ export function LeadConversation({
                 <span className="font-normal opacity-70">
                   {" "}
                   · {states[m.status] ?? m.status} ·{" "}
-                  {new Date(m.at).toLocaleString()}
+                  {formatTime(m.at)}
                 </span>
               </p>
               {m.subject && <p>{m.subject}</p>}

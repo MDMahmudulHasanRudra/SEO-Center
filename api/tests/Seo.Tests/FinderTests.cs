@@ -143,6 +143,7 @@ public class FinderTests(App app) : IClassFixture<App>
 
     // ---- Reading websites: every name leads to one little server in this test; port 443 is closed. ----
 
+    static volatile bool Down;
     static async Task<WebApplication> Sites()
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -155,6 +156,7 @@ public class FinderTests(App app) : IClassFixture<App>
             {
                 ("closed.example", "/robots.txt") => (200, "User-agent: *\nDisallow: /"),
                 (_, "/robots.txt") => (404, ""),
+                _ when Down => (503, "later"),
                 ("shy.example", _) => (403, "no"),
                 ("parked.example", _) => (200, "<title>parked.example</title><body>This domain is for sale.</body>"),
                 ("smile.example", "/") => (200, """
@@ -208,8 +210,19 @@ public class FinderTests(App app) : IClassFixture<App>
         // Reading again does not double anything.
         Assert.Equal(values.Count, (await reader.Refresh(project, lead.Id))!.Contacts.Length);
 
-        Assert.Empty((await Read("Shy Clinic", "shy.example")).Signals);
-        Assert.Empty((await Read("Closed Clinic", "closed.example")).Signals);
+        // An outage takes nothing away, and nobody writes from what could not be checked.
+        Down = true;
+        try { Assert.Null(await reader.Refresh(project, lead.Id)); } finally { Down = false; }
+        var kept = (await book.Find(project, lead.Id))!;
+        Assert.Equal((4, values.Count, lead.Score), (kept.Signals.Length, kept.Contacts.Length, kept.Score));
+        Assert.Equal(4, (await reader.Refresh(project, lead.Id))!.Signals.Length);
+
+        foreach (var (name, site) in new[] { ("Shy Clinic", "shy.example"), ("Closed Clinic", "closed.example") })
+        {
+            var added = (await book.Add(project, new(name, "places") { Website = site, Country = "BD" }))!.Value.Lead;
+            Assert.Null(await reader.Refresh(project, added.Id));
+            Assert.Empty((await book.Find(project, added.Id))!.Signals);
+        }
         var parked = await Read("Parked Clinic", "parked.example");
         Assert.Null(parked.Website);
         Assert.Null(parked.Domain);

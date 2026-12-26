@@ -113,7 +113,8 @@ public interface IMailbox
 /// <summary>Reads a lead's own website: contacts, what is wrong with it, and the score.</summary>
 public interface ILeadReader
 {
-    /// <summary>Reads it again and saves what it finds. Called when a lead is new, and right before a first message so its facts are still true.</summary>
+    /// <summary>Reads it again and saves what it finds. Called when a lead is new, and right before a first message so its facts are still true.
+    /// Null when the lead is gone or its website gave no answer: then what is saved is what was seen earlier, and nothing may be written from it.</summary>
     Task<Lead?> Refresh(string projectId, string leadId, CancellationToken stop = default);
 }
 

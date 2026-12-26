@@ -335,11 +335,11 @@ function Filters({
   categories: string[];
   board: boolean;
 }) {
-  const select = "o-input w-full sm:w-auto";
+  const select = "o-input sm:w-auto!";
   return (
-    <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+    <div className="flex flex-wrap items-center gap-2 px-5 pb-3">
       <input
-        className="o-input w-full sm:w-56"
+        className="o-input sm:w-56!"
         type="search"
         aria-label="Search by name, website, email, phone or city"
         placeholder="Search"

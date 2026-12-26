@@ -150,7 +150,7 @@ function Connected({
           </span>
         }
       />
-      <div className="grid gap-2 p-4">
+      <div className="grid gap-2 px-5 pb-5">
         <p className="break-words">{site.url}</p>
         <p className="text-[var(--o-ink-2)]">{how}</p>
         {site.message && <p role="alert">{site.message}</p>}
@@ -208,7 +208,7 @@ function Connect({
   return (
     <Panel labelledBy="site-connect">
       <PanelHead id="site-connect" title="Connect your website" />
-      <div className="grid max-w-xl gap-4 p-4">
+      <div className="grid max-w-xl gap-4 px-5 pb-5">
         {!site.message && !site.kind && (
           <p className="text-[var(--o-ink-2)]">
             What is your website made with? If you don't know, try WordPress: we

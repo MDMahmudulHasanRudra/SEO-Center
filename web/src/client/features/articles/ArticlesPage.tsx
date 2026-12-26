@@ -25,8 +25,9 @@ import {
 } from "@/client/components/optic";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
+import { formatDay } from "@/client/lib/relative-time";
 
-const row = "flex flex-wrap items-center gap-2 border-t border-base-300 px-4 py-3";
+const row = "flex flex-wrap items-center gap-2 border-t px-5 py-3";
 const text = "min-w-0 flex-1 basis-60 break-words";
 const muted = "block text-sm opacity-70";
 const failed = () => toast.error("That didn't work. Please try again.");
@@ -289,7 +290,7 @@ function Published({ data }: { data: Articles }) {
               a.title
             )}
             <span className={muted}>
-              {a.sentAt ? `${new Date(a.sentAt).toLocaleDateString()} · ` : ""}
+              {a.sentAt ? `${formatDay(a.sentAt)} · ` : ""}
               {a.result}
             </span>
           </span>
@@ -411,6 +412,12 @@ function Form({
       }
     >
       <div className="flex flex-col gap-3">
+        {website ? null : (
+          <p>
+            Connect your website under Website growth, Connection to publish
+            this. You can already read and save it.
+          </p>
+        )}
         {checks.length ? (
           <div role="alert">
             <strong>
@@ -444,7 +451,7 @@ function Form({
         <label className="flex flex-col gap-1">
           Text (## starts a heading, - starts a list item)
           <textarea
-            className="textarea textarea-bordered min-h-80 w-full"
+            className="o-input"
             maxLength={30000}
             value={body}
             onChange={(e) => setBody(e.target.value)}

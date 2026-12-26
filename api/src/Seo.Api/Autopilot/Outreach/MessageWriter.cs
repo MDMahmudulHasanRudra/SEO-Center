@@ -70,9 +70,9 @@ public partial class MessageWriter(OutreachAi ai, ILogger<MessageWriter> log)
         {
             var seen = string.Join(" ", used.Select(s => s.Text));
             var body = Bangla(profile)
-                ? $"আসসালামু আলাইকুম,\nআমি {name}, {business} থেকে লিখছি। আমি {lead.Name} সম্পর্কে দেখছিলাম।{(used.Count > 0 ? $" আমার চোখে পড়েছে: {seen}" : "")}{(sells == "" ? "" : $"\nআমাদের কাজ: {sells}")}\n" +
+                ? $"আসসালামু আলাইকুম,\n\nআমি {name}, {business} থেকে লিখছি। আমি {lead.Name} সম্পর্কে দেখছিলাম।{(used.Count > 0 ? $" আমার চোখে পড়েছে: {seen}" : "")}{(sells == "" ? "" : $"\n\nআমাদের কাজ: {sells}")}\n\n" +
                   (offer == "" ? "আমরা কি এ বিষয়ে সাহায্য করতে পারি?" : $"আমরা দিতে পারি: {offer}। আপনি কি চান?")
-                : $"Hello,\nI am {name} from {business}. I was looking at {lead.Name} online.{(used.Count > 0 ? $" {seen}" : "")}{(sells == "" ? "" : $"\nWhat we do: {sells}")}\n" +
+                : $"Hello,\n\nI am {name} from {business}. I was looking at {lead.Name} online.{(used.Count > 0 ? $" {seen}" : "")}{(sells == "" ? "" : $"\n\nWhat we do: {sells}")}\n\n" +
                   (offer == "" ? "Would you like help with this?" : $"We can offer you this: {offer}. Would you like it?");
             if (Words(body) <= MostWords) return new(subject, body, [.. used], false);
             if (sells != "") sells = "";
@@ -83,11 +83,11 @@ public partial class MessageWriter(OutreachAi ai, ILogger<MessageWriter> log)
 
     public static string FollowUp(Profile profile, Lead lead, int step, Signal? signal) => Bangla(profile)
         ? step == 2
-            ? $"আসসালামু আলাইকুম,\nকিছুদিন আগে {lead.Name} সম্পর্কে লিখেছিলাম।{(signal is null ? "" : $" {signal.Text}")}\nএ বিষয়ে সাহায্য লাগবে কি?\n{profile.Sender.Name}"
-            : $"আসসালামু আলাইকুম,\nএটাই আমার শেষ বার্তা। পরে কখনো দরকার হলে এই মেইলের উত্তর দিলেই হবে।\n{profile.Sender.Name}"
+            ? $"আসসালামু আলাইকুম,\n\nকিছুদিন আগে {lead.Name} সম্পর্কে লিখেছিলাম।{(signal is null ? "" : $" {signal.Text}")}\n\nএ বিষয়ে সাহায্য লাগবে কি?\n\n{profile.Sender.Name}"
+            : $"আসসালামু আলাইকুম,\n\nএটাই আমার শেষ বার্তা। পরে কখনো দরকার হলে এই মেইলের উত্তর দিলেই হবে।\n\n{profile.Sender.Name}"
         : step == 2
-            ? $"Hello,\nI wrote to you a few days ago about {lead.Name}.{(signal is null ? "" : $" {signal.Text}")}\nWould some help with this be useful?\n{profile.Sender.Name}"
-            : $"Hello,\nThis is my last note. If it is useful later, just answer this email.\n{profile.Sender.Name}";
+            ? $"Hello,\n\nI wrote to you a few days ago about {lead.Name}.{(signal is null ? "" : $" {signal.Text}")}\n\nWould some help with this be useful?\n\n{profile.Sender.Name}"
+            : $"Hello,\n\nThis is my last note. If it is useful later, just answer this email.\n\n{profile.Sender.Name}";
 
     /// <summary>Added by code to every first message and follow-up, so no edit or model can leave it out.</summary>
     public static string Footer(Profile profile, Lead lead, string? sourceUrl, DateTime? seen, string unsubscribe)

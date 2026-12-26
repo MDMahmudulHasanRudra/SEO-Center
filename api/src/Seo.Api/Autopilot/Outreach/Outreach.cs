@@ -172,7 +172,7 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
             // Read their website again, so that what the message says is still true.
             if (!fresh)
             {
-                if (await reader.Refresh(project.Id, lead.Id, stop) is not { } again) return new("Their website could not be read again.");
+                if (await reader.Refresh(project.Id, lead.Id, stop) is not { } again) return await NoAnswer(message);
                 lead = again;
             }
             var used = Json.Read<Facts>(message.FactsJson)?.Signals ?? [];
@@ -267,6 +267,15 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
         return refusal;
     }
 
+    /// <summary>Their website is silent, so nobody knows whether the message is still true: it waits a day, and after two weeks it is given up.</summary>
+    async Task<Refusal> NoAnswer(Msg message)
+    {
+        if (message.CreatedAt < clock.Now().AddDays(-14)) return await Refused(message, new("Their website has not answered for two weeks.", true));
+        const string why = "Their website did not answer. It is tried again tomorrow.";
+        await db.Database.ExecuteSqlAsync($"update lead_messages set send_after = {clock.Now().AddDays(1)}, error = {why} where id = {message.Id} and status = 'queued'");
+        return new(why);
+    }
+
     /// <summary>What was seen on their website changed: write it again, and ask again if a person had said yes to the old words.</summary>
     async Task<Refusal> Rewrite(Project project, AutopilotState.Row row, Lead lead, Msg message, int step, CancellationToken stop)
     {
@@ -301,6 +310,7 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
     {
         var leads = await book.Where("""
             l.project_id = {0} and l.stage = 'new' and l.email is not null and l.consent is null and l.signals <> '[]'::jsonb
+            and (l.unreadable_at is null or l.unreadable_at < now() - interval '1 day')
             and not exists (select 1 from lead_messages m where m.lead_id = l.id)
             order by l.score desc nulls last, l.created_at limit 500
             """, project.Id);
@@ -316,7 +326,7 @@ public class Outreach(SeoDb db, AutopilotState state, LeadBook book, IMailbox ma
         return found;
     }
 
-    /// <summary>Reads the lead again and writes the first message. Null when, on the new reading, there is nothing to write.</summary>
+    /// <summary>Reads the lead again and writes the first message. Null when their website gives no answer or there is nothing on it to write about.</summary>
     public async Task<(Lead Lead, Draft Draft)?> Compose(Project project, Profile profile, Lead candidate, CancellationToken stop)
     {
         if (await reader.Refresh(project.Id, candidate.Id, stop) is not { } lead) return null;

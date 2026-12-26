@@ -152,7 +152,7 @@ public class LeadFinder(SeoDb db, AutopilotState state, LeadBook book, ILeadRead
                 tried++;
                 if (await Add(projectId, profile, area, place) is not { Created: true } made) continue;
                 added++;
-                var lead = await Refresh(projectId, made.Lead.Id, stop) ?? made.Lead;
+                var lead = await Refresh(projectId, made.Lead.Id, stop) ?? await book.Find(projectId, made.Lead.Id) ?? made.Lead;
                 if (lead.Email is not null) { mailable++; if (lead.Score >= FairScore) ready++; }
                 await Set(projectId, "working", $"Reading their websites. Found {added} so far.", added);
             }

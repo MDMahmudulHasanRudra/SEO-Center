@@ -47,7 +47,9 @@ export function ConnectCard({
       <div className="flex items-center justify-between gap-4">
         <p className="min-w-0">
           <span className="block font-medium">{title ?? item?.name}</span>
-          <span className="block text-muted-foreground">{item?.summary}</span>
+          <span className="block text-muted-foreground">
+            {children ?? item?.summary}
+          </span>
         </p>
         {item?.canManage ? (
           <Btn

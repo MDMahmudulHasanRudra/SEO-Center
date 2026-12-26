@@ -68,6 +68,8 @@ create table if not exists leads (
   consent jsonb,
   -- Read again and scored at this time; null until then.
   checked_at timestamptz,
+  -- When their website last gave no answer; null once it answered again. What was seen before is kept.
+  unreadable_at timestamptz,
   chithii_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

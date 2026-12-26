@@ -31,13 +31,15 @@ public partial class LeadReader(LeadBook book, SeoDb db, PublicWeb web, Autopilo
         var website = lead.Website;
         var domain = LeadBook.Domain(website);
         var dropped = lead.Contacts.Any(c => c.Type == "not-in-use");
-        var answered = false;
+        var (answered, unreadable) = (false, false);
 
         if (domain is not null)
         {
             var site = await Visit(lead, website!, stop);
             found = site.Contacts;
-            signals = site.Signals;
+            // No answer says nothing about what was seen before, so that stays.
+            unreadable = site is { Answered: false, NotTheirs: false, Signals.Count: 0 };
+            signals = unreadable ? [.. lead.Signals] : site.Signals;
             answered = site.Answered;
             if (site.NotTheirs)
             {
@@ -70,10 +72,11 @@ public partial class LeadReader(LeadBook book, SeoDb db, PublicWeb web, Autopilo
         var (score, reasons) = Score(lead with { Email = email, EmailKind = kind, Phone = phone, Website = website }, signals, profile);
         await db.Database.ExecuteSqlAsync($"""
             update leads set email = {email}, email_kind = {kind}, phone = {phone}, website = {website}, domain = case when {website}::text is null then null else domain end,
-              contacts = {Json.Write(contacts)}::jsonb, signals = {Json.Write(signals)}::jsonb, score = {score}, reasons = {Json.Write(reasons)}::jsonb, checked_at = now(), updated_at = now()
+              contacts = {Json.Write(contacts)}::jsonb, signals = {Json.Write(signals)}::jsonb, score = {score}, reasons = {Json.Write(reasons)}::jsonb, checked_at = now(),
+              unreadable_at = case when {unreadable} then now() end, updated_at = now()
             where id = {leadId} and project_id = {projectId}
             """, stop);
-        return await book.Find(projectId, leadId);
+        return unreadable ? null : await book.Find(projectId, leadId);
     }
 
     // ---- Score ----

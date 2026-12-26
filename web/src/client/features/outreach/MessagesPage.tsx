@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import {
   approveAll,
   approveMessage,
@@ -19,11 +20,10 @@ import {
   SkeletonRows,
 } from "@/client/components/optic";
 import { LeadConversation } from "@/client/features/outreach/LeadConversation";
+import { formatTime } from "@/client/lib/relative-time";
 import { useMessageAction } from "@/client/features/outreach/useMessageAction";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
-
-const when = (iso: string) => new Date(iso).toLocaleString();
 
 export function MessagesPage({ projectId }: { projectId: string }) {
   // A "needs you" line links here with the lead to open.
@@ -87,7 +87,21 @@ export function MessagesPage({ projectId }: { projectId: string }) {
               />
               <div className="flex flex-col gap-1 px-5 pb-5 text-[13px]">
                 {today.blockers.length > 0 ? (
-                  today.blockers.map((b) => <p key={b}>{b}</p>)
+                  <>
+                    <p>Nothing is sent to new people until this is done:</p>
+                    <ul className="list-disc space-y-1 pl-4">
+                      {today.blockers.map((b) => (
+                        <li key={b}>{b}</li>
+                      ))}
+                    </ul>
+                    <Link
+                      to="/p/$projectId/autopilot/setup"
+                      params={{ projectId }}
+                      className="o-btn o-btn-secondary o-sm mt-2 self-start"
+                    >
+                      Open the setup
+                    </Link>
+                  </>
                 ) : (
                   <p>
                     {today.reason} Messages leave one by one, in office hours
@@ -150,7 +164,7 @@ export function MessagesPage({ projectId }: { projectId: string }) {
                       onClick={() => toggle(c.leadId)}
                     >
                       <b>{c.leadName}</b>
-                      {c.needsYou && " · Needs you"} · {when(c.lastAt)}
+                      {c.needsYou && " · Needs you"} · {formatTime(c.lastAt)}
                       <span className="block truncate opacity-70">
                         {c.fromThem ? "" : "You: "}
                         {c.lastText}
@@ -178,7 +192,7 @@ export function MessagesPage({ projectId }: { projectId: string }) {
                   <li key={m.id}>
                     <details className="py-3">
                       <summary>
-                        <b>{m.leadName}</b> · {m.subject} · {when(m.at)}
+                        <b>{m.leadName}</b> · {m.subject} · {formatTime(m.at)}
                         {m.status === "failed" && " · Not delivered"}
                         {m.status === "unknown" && " · May have been sent"}
                       </summary>

@@ -22,6 +22,7 @@ import {
 } from "@/client/components/optic";
 import { Tool } from "@/client/navigation/items";
 import { ToolPageHead } from "@/client/navigation/ToolPageHead";
+import { formatTime } from "@/client/lib/relative-time";
 
 export function FormsPage({ projectId }: { projectId: string }) {
   const query = useQuery({
@@ -302,7 +303,7 @@ function Editor({ projectId, data }: { projectId: string; data: Forms }) {
             {data.entries.map((e) => (
               <li key={e.id} className="break-words">
                 <b>{e.name || e.website}</b> · {e.contact} ·{" "}
-                {new Date(e.at).toLocaleString()}
+                {formatTime(e.at)}
                 {e.kind === "check" && " · asked for a website check"}
                 {e.kind === "test" && " · test"}
                 {e.website && e.name && <div>{e.website}</div>}

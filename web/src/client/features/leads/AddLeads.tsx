@@ -138,6 +138,7 @@ export function ImportDialog({ projectId, onClose, onAdded }: Props) {
         <div className="flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
           <input
             type="file"
+            className="o-file"
             accept=".csv,text/csv"
             aria-label="CSV file"
             onChange={(e) => read(e.target.files?.[0])}

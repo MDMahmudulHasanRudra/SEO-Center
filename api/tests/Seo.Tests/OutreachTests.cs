@@ -204,6 +204,33 @@ public partial class OutreachTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_website_that_gives_no_answer_delays_the_message_and_cancels_nothing()
+    {
+        await Setup(app.ProjectId, ask: true);
+        var lead = await Lead("Rahman Dental");
+        await Turns(1);
+        var draft = Assert.Single(await Out(lead.Id));
+        await app.Call("messages/approve", new { messageId = draft.Id });
+        reader.Silent = true;
+        await Turns(2);
+        Assert.Empty(box.Sent);
+        var waits = Assert.Single(await Out(lead.Id));
+        Assert.Equal(("queued", draft.Body), (waits.Status, waits.Body));
+        Assert.True(waits.SendAfter > now.AddHours(20));
+        reader.Silent = false;
+        now = now.AddDays(1);
+        await Turns(1);
+        Assert.Single(box.Sent);
+
+        // A business whose website was silent is left alone for a day.
+        var other = await Lead("Quiet Dental");
+        await db.Database.ExecuteSqlAsync($"update leads set unreadable_at = now() where id = {other.Id}");
+        Assert.DoesNotContain(await outreach.Candidates(project, 9), l => l.Id == other.Id);
+        await db.Database.ExecuteSqlAsync($"update leads set unreadable_at = now() - interval '2 days' where id = {other.Id}");
+        Assert.Contains(await outreach.Candidates(project, 9), l => l.Id == other.Id);
+    }
+
+    [Fact]
     public async Task Changed_facts_are_rewritten_and_asked_again()
     {
         await Setup(app.ProjectId, ask: true);
@@ -551,6 +578,8 @@ public partial class OutreachTests : IAsyncLifetime
     {
         await Setup(app.ProjectId, ask: true);
         var lead = await Lead("Rahman Dental");
+        // The page uses the real reader: without a website there is nothing to fetch, and that itself is what it writes about.
+        await db.Database.ExecuteSqlAsync($"update leads set website = null, domain = null where id = {lead.Id}");
         var samples = await app.Call("messages/samples");
         Assert.Contains("(unsubscribe link)", (string)samples["samples"]![0]!["body"]!);
         Assert.Empty(await Out(lead.Id));
@@ -591,10 +620,11 @@ public partial class OutreachTests : IAsyncLifetime
     class FakeReader(LeadBook book) : ILeadReader
     {
         public Func<Task>? During;
+        public bool Silent;
         public async Task<Lead?> Refresh(string projectId, string leadId, CancellationToken stop = default)
         {
             if (During is not null) await During();
-            return await book.Find(projectId, leadId);
+            return Silent ? null : await book.Find(projectId, leadId);
         }
     }
 

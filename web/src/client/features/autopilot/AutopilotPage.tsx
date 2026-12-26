@@ -29,15 +29,9 @@ import {
   Switch,
 } from "@/client/components/optic";
 import { ConnectCard } from "@/client/features/connect/ConnectCard";
+import { formatTime } from "@/client/lib/relative-time";
 import { AskChoice, PauseButton, overviewKey, stateLine } from "./parts";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 const NUMBERS: [keyof Week, string, Half][] = [
   ["found", "Businesses found", "customers"],
@@ -81,10 +75,12 @@ export function AutopilotPage({ projectId }: { projectId: string }) {
                 >
                   Setup
                 </Link>
-                <PauseButton
-                  projectId={projectId}
-                  paused={data.state === "paused"}
-                />
+                {started ? (
+                  <PauseButton
+                    projectId={projectId}
+                    paused={data.state === "paused"}
+                  />
+                ) : null}
               </>
             ) : null
           }
@@ -122,8 +118,8 @@ export function AutopilotPage({ projectId }: { projectId: string }) {
                 }
               >
                 It finds businesses that could buy from you, writes to them after
-                you have read samples, and improves your website. Six short
-                steps, mostly filled in for you.
+                you have read samples, and improves your website. A few
+                short steps, mostly filled in for you.
               </SectionMessage>
             </Panel>
           ) : null}
@@ -132,7 +128,7 @@ export function AutopilotPage({ projectId }: { projectId: string }) {
           {started ? <Feed projectId={projectId} /> : null}
           <Panel>
             <PanelHead title="What happens next" />
-            <ul className="list-disc space-y-1 px-8 pb-4">
+            <ul className="list-disc space-y-1 pr-5 pb-4 pl-9">
               {data.next.map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -157,7 +153,7 @@ function Needs({ data }: { data: Overview }) {
         {data.needs.map((need) => (
           <li
             key={need.id}
-            className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-2 px-5 py-3"
           >
             <span className="min-w-0 flex-1">{need.text}</span>
             {need.link ? (
@@ -196,12 +192,12 @@ function Numbers({ projectId, data }: { projectId: string; data: Overview }) {
   return (
     <Panel>
       <PanelHead title="Last 7 days" />
-      <dl className="grid grid-cols-2 gap-4 px-4 pb-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 px-5 pb-4 sm:grid-cols-4">
         {shown.map((item) => (
           <div key={item.label}>
             <dt className="text-muted-foreground">{item.label}</dt>
             <dd className="text-2xl font-semibold">{item.now}</dd>
-            <dd className="text-muted-foreground">{item.before} the 7 before</dd>
+            <dd className="text-muted-foreground">{item.before} the week before</dd>
           </div>
         ))}
       </dl>
@@ -258,9 +254,9 @@ function Feed({ projectId }: { projectId: string }) {
       ) : (
         <ul className="divide-y">
           {items.map((item) => (
-            <li key={item.id} className="flex flex-wrap gap-x-3 px-4 py-2">
+            <li key={item.id} className="flex flex-wrap gap-x-3 px-5 py-2">
               <time className="text-muted-foreground" dateTime={item.at}>
-                {when(item.at)}
+                {formatTime(item.at)}
               </time>
               <span className="min-w-0 flex-1">
                 {item.link ? (
@@ -297,11 +293,16 @@ function Missing({ projectId, data }: { projectId: string; data: Overview }) {
       <PanelHead title="To do more" />
       <ul className="divide-y">
         {data.missing.map((gap) => (
-          <li key={gap.title} className="px-4 py-3">
+          <li key={gap.title} className="px-5 py-3">
+            {gap.connect ? (
+              <ConnectCard id={gap.connect} title={gap.title} compact>
+                {gap.text}
+              </ConnectCard>
+            ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="min-w-0 flex-1">
-                <b className="block">{gap.title}</b>
-                <span className="text-muted-foreground">{gap.text}</span>
+                <span className="block font-medium">{gap.title}</span>
+                <span className="block text-muted-foreground">{gap.text}</span>
               </span>
               {gap.to ? (
                 <Link
@@ -313,11 +314,7 @@ function Missing({ projectId, data }: { projectId: string; data: Overview }) {
                 </Link>
               ) : null}
             </div>
-            {gap.connect ? (
-              <div className="mt-2">
-                <ConnectCard id={gap.connect} compact />
-              </div>
-            ) : null}
+            )}
           </li>
         ))}
       </ul>
@@ -339,7 +336,7 @@ function Switches({ projectId, data }: { projectId: string; data: Overview }) {
   return (
     <Panel>
       <PanelHead title="What it may do" />
-      <div className="space-y-3 px-4 pb-4">
+      <div className="space-y-3 px-5 pb-4">
         <label className="flex items-center justify-between gap-3">
           <span>Find customers and write to them</span>
           <Switch

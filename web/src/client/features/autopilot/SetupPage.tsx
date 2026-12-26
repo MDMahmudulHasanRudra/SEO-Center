@@ -69,7 +69,7 @@ export function SetupPage({ projectId }: { projectId: string }) {
       head={
         <PageHead
           title="Set up the autopilot"
-          description="Six short steps. Each one is saved, so you can stop and come back."
+          description="A few short steps. Each one is saved, so you can stop and come back."
         />
       }
     >
@@ -299,7 +299,7 @@ function Sheet({
   onSubmit: () => void;
   children: ReactNode;
 }) {
-  const className = "space-y-4 px-4 pb-4";
+  const className = "space-y-4 px-5 pb-5";
   if (!form) return <div className={className}>{children}</div>;
   return (
     <form
@@ -588,19 +588,26 @@ function Signer({ profile, set }: Part) {
 function Connection({ id, name, why }: { id: string; name: string; why: string }) {
   const { on } = useConnection(id);
   return (
-    <li className="py-2">
-      <b className="block">
-        {name}
-        {on ? " — connected" : ""}
-      </b>
-      <span className="text-muted-foreground">{why}</span>
-      {on === false ? <ConnectCard id={id} title={name} compact /> : null}
+    <li className="py-3">
+      {on === false ? (
+        <ConnectCard id={id} title={name} compact>
+          {why}
+        </ConnectCard>
+      ) : (
+        <>
+          <span className="block font-medium">
+            {name}
+            {on ? " — connected" : ""}
+          </span>
+          <span className="block text-muted-foreground">{why}</span>
+        </>
+      )}
     </li>
   );
 }
 
 function Connections({ projectId }: { projectId: string }) {
-  const link = "o-btn o-btn-secondary o-sm";
+  const link = "o-btn o-btn-secondary shrink-0";
   return (
     <>
       <p>
@@ -623,30 +630,36 @@ function Connections({ projectId }: { projectId: string }) {
           name="Chithii"
           why="Interested people land in your customer chat."
         />
-        <li className="py-2">
-          <b className="block">Your website</b>
-          <span className="block text-muted-foreground">
-            So pages can be improved for you.
+        <li className="flex items-center justify-between gap-4 py-3">
+          <span className="min-w-0">
+            <span className="block font-medium">Your website</span>
+            <span className="block text-muted-foreground">
+              So pages can be improved for you.
+            </span>
           </span>
           <Link
             to="/p/$projectId/growth/website"
             params={{ projectId }}
             className={link}
           >
-            Connect the website
+            Connect
+            <span className="sr-only"> the website</span>
           </Link>
         </li>
-        <li className="py-2">
-          <b className="block">Google Search Console</b>
-          <span className="block text-muted-foreground">
-            Shows what people search before they reach you.
+        <li className="flex items-center justify-between gap-4 py-3">
+          <span className="min-w-0">
+            <span className="block font-medium">Google Search Console</span>
+            <span className="block text-muted-foreground">
+              Shows what people search before they reach you.
+            </span>
           </span>
           <Link
             to="/p/$projectId/search-performance"
             params={{ projectId }}
             className={link}
           >
-            Connect Google
+            Connect
+            <span className="sr-only"> Google</span>
           </Link>
         </li>
       </ul>
@@ -743,7 +756,7 @@ function Start({
     <>
       <Panel>
         <PanelHead title="What should it do?" />
-        <div className="space-y-2 px-4 pb-4">
+        <div className="space-y-2 px-5 pb-5">
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -765,7 +778,7 @@ function Start({
       {customers ? (
         <Panel>
           <PanelHead title="Read three real messages" />
-          <div className="space-y-3 px-4 pb-4">
+          <div className="space-y-3 px-5 pb-5">
             {!ready ? (
               <>
                 <p>Some answers for writing to people are still missing.</p>
@@ -810,7 +823,7 @@ function Start({
       ) : null}
       <Panel>
         <PanelHead title="How much may it do alone?" />
-        <div className="space-y-3 px-4 pb-4">
+        <div className="space-y-3 px-5 pb-5">
           {customers ? (
             <AskChoice
               title="Writing to new people"

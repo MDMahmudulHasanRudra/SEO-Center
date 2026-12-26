@@ -102,7 +102,7 @@ public class MessagesPage(SeoDb db, AutopilotState state, LeadBook book, IMailbo
         if (await book.Blocked(ctx.OrganizationId, lead.Email, lead.Domain, lead.Phone)) return Say(false, "They asked not to be contacted.");
         if (OutreachRules.Refuse(lead, Outreach.SeenAt(lead).Url) is { } no) return Say(false, no);
         if (await db.Database.SqlQuery<bool>($"select exists (select 1 from lead_messages where lead_id = {lead.Id}) as \"Value\"").SingleAsync(stop)) return Say(false, "There is a message for this lead already.");
-        if (await outreach.Compose(ctx.Project, (await state.Read(ctx.ProjectId)).Profile, lead, stop) is not var (_, draft)) return Say(false, "We saw nothing on their website to write about.");
+        if (await outreach.Compose(ctx.Project, (await state.Read(ctx.ProjectId)).Profile, lead, stop) is not var (_, draft)) return Say(false, "Their website did not answer, or we saw nothing on it to write about.");
         await outreach.Add(ctx.ProjectId, lead.Id, 1, "waiting", draft);
         await outreach.AskForYes(ctx.ProjectId);
         return Say(true, "Written. It waits for your yes on the Messages page.");

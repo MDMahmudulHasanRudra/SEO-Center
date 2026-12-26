@@ -235,7 +235,7 @@ function Chat({ project, panel }: { project: Project; panel?: boolean }) {
       ) : null}
       <SecretCards />
       {ai.on === false ? (
-        <div className="o-scroll mb-2 max-h-[40dvh] space-y-2 overflow-y-auto">
+        <div className="o-scroll mb-2 max-h-[50dvh] space-y-2 overflow-y-auto">
           <p>
             Connect an AI helper to ask questions. Paste its key right here, or
             type “what is left to connect”. Google Gemini has a free plan.
