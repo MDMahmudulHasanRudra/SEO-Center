@@ -52,11 +52,12 @@ public partial class LeadBook(SeoDb db)
         var (kind, contacts, consent) = (email is null ? null : lead.EmailKind ?? KindOf(email, name, domain), Json.Write(lead.Contacts), lead.Consent is null ? null : Json.Write(lead.Consent));
         if (old is not null)
         {
+            // A form gives consent for what was typed into it, never for an address that was found elsewhere.
             await db.Database.ExecuteSqlAsync($"""
                 update leads set phone = coalesce(phone, {phone}), email_kind = case when email is null then {kind} else email_kind end, email = coalesce(email, {email}), website = coalesce(website, {lead.Website}),
                   domain = coalesce(domain, case when exists (select 1 from leads o where o.project_id = {projectId} and o.domain = {domain}) then null else {domain} end),
                   country = coalesce(country, {lead.Country}), city = coalesce(city, {lead.City}), address = coalesce(address, {lead.Address}), category = coalesce(category, {lead.Category}), language = coalesce(language, {lead.Language}),
-                  consent = coalesce(consent, {consent}::jsonb), contacts = case when contacts = '[]'::jsonb then {contacts}::jsonb else contacts end, updated_at = now() where id = {old.Id}
+                  consent = coalesce(consent, case when email is null or email = {email} then {consent}::jsonb end), contacts = case when contacts = '[]'::jsonb then {contacts}::jsonb else contacts end, updated_at = now() where id = {old.Id}
                 """);
             if (lead.Message is { Length: > 0 } again) await Event(old.Id, "form", again);
             return ((await Find(projectId, old.Id))!, false);
