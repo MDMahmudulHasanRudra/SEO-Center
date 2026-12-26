@@ -13,7 +13,7 @@ using Seo.Api.Providers;
 
 namespace Seo.Tests;
 
-public class OutreachTests : IAsyncLifetime
+public partial class OutreachTests : IAsyncLifetime
 {
     readonly App app = new();
     IServiceScope scope = null!;
