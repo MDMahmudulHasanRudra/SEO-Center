@@ -22,6 +22,10 @@ public class OverviewTests(App app) : IClassFixture<App>
     async Task<bool> Runs(Half half) => await app.Get<AutopilotState>().Runs(app.ProjectId, half);
 
     [Fact]
+    public void No_database_connection_tries_kerberos() =>
+        Assert.Equal(Npgsql.GssEncryptionMode.Disable, new Npgsql.NpgsqlConnectionStringBuilder(app.Get<Microsoft.Extensions.Configuration.IConfiguration>()["ConnectionStrings:Db"]).GssEncryptionMode);
+
+    [Fact]
     public async Task Setup_starts_only_when_complete_and_read_then_pause_wins()
     {
         var p = app.ProjectId;

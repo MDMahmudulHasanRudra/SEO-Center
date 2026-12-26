@@ -11,6 +11,10 @@ using Seo.Api.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("Db") ?? throw new InvalidOperationException("ConnectionStrings:Db is required");
+// Npgsql otherwise tries Kerberos on every new connection, and on Alpine that crashes the whole app when several open at once.
+var database = new Npgsql.NpgsqlConnectionStringBuilder(connection);
+if (database.GssEncryptionMode != Npgsql.GssEncryptionMode.Require) database.GssEncryptionMode = Npgsql.GssEncryptionMode.Disable;
+builder.Configuration["ConnectionStrings:Db"] = connection = database.ConnectionString;
 
 // Values saved on the Integrations page win over .env and take effect at once.
 var saved = new Seo.Api.Integrations.SavedConfiguration();
