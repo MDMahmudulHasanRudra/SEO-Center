@@ -287,10 +287,13 @@ public class SiteWriter(SeoDb db, AutopilotState state, PublicWeb web, Secrets s
         var current = Fields(now, edit);
         // A try that broke off after writing: the page already says it, and the copy from before that try is still the right one.
         if (All(want, current) || edit.JsonLd is { } added && (now.Html ?? "").Contains(added))
-            return new("applied", "The change is on your website.", now);
-        var seen = Fields(proposal, edit);
-        if (seen.Any(f => current[f.Key] != f.Value && current[f.Key] != want[f.Key]))
-            return new("rejected", "Somebody changed this page after the change was suggested, so it was left as it is.");
+            // Only after a try of our own is this our writing; otherwise somebody else did it, and it is not ours to undo.
+            return row.Status is "applying" or "failed" ? new("applied", "The change is on your website.", now) : new("rejected", "The page already says this, so nothing was changed.");
+        // A copy taken from the outside (no object) can only be compared by what visitors see.
+        var stale = proposal.Extra is null
+            ? edit.SeoTitle is not null && !SiteText.Same(proposal.SeoTitle, now.SeoTitle) || edit.SeoDescription is not null && !SiteText.Same(proposal.SeoDescription, now.SeoDescription)
+            : Fields(proposal, edit).Any(f => current[f.Key] != f.Value);
+        if (stale) return new("rejected", "Somebody changed this page after the change was suggested, so it was left as it is.");
 
         // The copy from before goes into the row first; only then the website is touched.
         await db.Database.ExecuteSqlAsync($"update site_changes set before = {Json.Write(now)}::jsonb where id = {row.Id}");

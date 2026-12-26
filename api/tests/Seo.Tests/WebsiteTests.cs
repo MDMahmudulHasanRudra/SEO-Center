@@ -36,7 +36,7 @@ public class FakeWordPress : IAsyncDisposable
         var host = WebApplication.CreateSlimBuilder();
         host.WebHost.UseUrls("http://127.0.0.1:0");
         app = host.Build();
-        app.Map("/{**path}", Serve);
+        app.Map("/{**path}", (Delegate)Serve);
         await app.StartAsync();
         Url = app.Urls.First();
     }
@@ -241,6 +241,12 @@ public class WebsiteTests : IAsyncLifetime
         Assert.Equal("rejected", (await Writer.Apply(app.ProjectId, change.Id)).Status);
         Assert.Empty(wp.Writes);
 
+        // The owner typed the very same words: nothing of ours, so nothing to undo.
+        var same = await Propose(new(SeoTitle: "Same words"), ask: true, recipe: "same");
+        wp.Edit(i => i.YoastTitle = "Same words");
+        Assert.Equal("rejected", (await Writer.Apply(app.ProjectId, same.Id)).Status);
+        Assert.Equal("This can't be undone right now.", (await Writer.Undo(app.ProjectId, same.Id)).Message);
+
         var second = await Propose(new(SeoTitle: "Second"), ask: true, recipe: "other");
         Assert.Equal("applied", (await Writer.Apply(app.ProjectId, second.Id)).Status);
         wp.Edit(i => i.Content = "<p>Rewritten by the owner.</p>");
@@ -267,6 +273,24 @@ public class WebsiteTests : IAsyncLifetime
         await Sql($"update autopilot set paused_at = null");
         var on = await Propose(new(SeoTitle: "Automatic"), ask: false, recipe: "other");
         Assert.Equal("applied", on.Status);
+    }
+
+    [Fact]
+    public async Task A_restart_in_the_middle_keeps_the_first_copy_and_writes_no_second_time()
+    {
+        await Connect();
+        Page.YoastTitle = "First title";
+        var change = await Propose(new(SeoTitle: "New title"));
+        await Writer.Apply(app.ProjectId, change.Id);
+        // As if the server stopped right after the write, before the row was finished.
+        await Sql($"update site_changes set status = 'applying', claimed_at = now(), after = null, applied_at = null where id = '{change.Id}'");
+        Assert.Equal("applying", (await Writer.Apply(app.ProjectId, change.Id)).Status);
+        await Sql($"update site_changes set claimed_at = now() - interval '10 minutes' where id = '{change.Id}'");
+        wp.Writes.Clear();
+        Assert.Equal("applied", (await Writer.Apply(app.ProjectId, change.Id)).Status);
+        Assert.Empty(wp.Writes);
+        await Writer.Undo(app.ProjectId, change.Id);
+        Assert.Equal("First title", Page.YoastTitle);
     }
 
     [Fact]
