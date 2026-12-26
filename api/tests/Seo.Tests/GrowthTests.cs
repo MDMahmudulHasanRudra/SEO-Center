@@ -28,7 +28,8 @@ public class GrowthTests(App app) : IClassFixture<App>
     {
         public string? Site = "wordpress";
         public List<(ProposedChange Change, bool Ask)> Proposed { get; } = [];
-        public List<string> Undone { get; } = [], Applied { get; } = [];
+        public List<string> Undone { get; } = [];
+        public List<string> Applied { get; } = [];
         public Task<string?> Kind(string projectId) => Task.FromResult(Site);
         public Task<PageSnapshot?> Read(string projectId, string url, CancellationToken stop = default) => Task.FromResult<PageSnapshot?>(null);
         public async Task<ChangeResult> Propose(string projectId, ProposedChange change, bool ask, CancellationToken stop = default)

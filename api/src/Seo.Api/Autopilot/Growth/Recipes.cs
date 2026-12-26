@@ -148,7 +148,7 @@ public static partial class Recipes
     /// <summary>The first words of the page itself.</summary>
     public static string? PlainDescription(LivePage page)
     {
-        var text = page.H1 != "" && page.Text.StartsWith(page.H1) ? page.Text[page.H1.Length..].Trim() : page.Text;
+        var text = page.H1 != "" && page.Text.StartsWith(page.H1) ? page.Text[page.H1.Length..].TrimStart(' ', '.', ':', '-', '|') : page.Text;
         if (text.Length < 50) return null;
         if (text.Length <= 155) return text;
         var sentence = text.LastIndexOfAny(['.', '!', '?', '।'], 154);

@@ -237,7 +237,7 @@ public class Grower(SeoDb db, AutopilotState state, ISiteWriter writer, ILivePag
             var target = change.Recipe == "internal-link" ? (Json.Read<Dictionary<string, object>>(change.BaselineJson)?.GetValueOrDefault("target")?.ToString() ?? change.Url) : change.Url;
             var old = change.AppliedAt < DateTime.UtcNow.AddDays(-90);
             var applied = SearchConsole.Day(change.AppliedAt);
-            (Numbers Page, Numbers Rest) before, after;
+            (Numbers Page, Numbers Others) before, after;
             try
             {
                 var seen = (await console.Inspect(data.Site, [change.Url]))[0].Result?["indexStatusResult"]?["lastCrawlTime"].Text();
@@ -248,7 +248,7 @@ public class Grower(SeoDb db, AutopilotState state, ISiteWriter writer, ILivePag
             }
             catch (AppError e) { log.LogInformation("A change was not judged: {Message}", e.Message); return; }
             var title = Recipes.Titles.Contains(change.Recipe);
-            var judged = Recipes.Judge(title, before.Page, after.Page, before.Rest, after.Rest) ?? (old ? ("none", "Not enough people see this page in Google to tell.") : null);
+            var judged = Recipes.Judge(title, before.Page, after.Page, before.Others, after.Others) ?? (old ? ("none", "Not enough people see this page in Google to tell.") : null);
             if (judged is not { } verdict) continue;
             if (verdict.Verdict == "hurt" && title)
             {
@@ -262,7 +262,7 @@ public class Grower(SeoDb db, AutopilotState state, ISiteWriter writer, ILivePag
         }
     }
 
-    async Task<(Numbers Page, Numbers Rest)> Window(SearchConsole.Site site, string from, string to, string url)
+    async Task<(Numbers Page, Numbers Others)> Window(SearchConsole.Site site, string from, string to, string url)
     {
         var rows = await console.Query(site, new(from, to, ["page"], [], SearchConsole.MaxRows, 0, "web", "overall"));
         bool Own(SearchRow r) => r.Key is not null && Recipes.Key(r.Key) == Recipes.Key(url);
