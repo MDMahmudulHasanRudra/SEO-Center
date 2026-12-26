@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 using Seo.Api.Core;
 
@@ -72,10 +73,10 @@ public record Lead(string Id, string ProjectId, string Name, string? Domain, str
     string? Category, string? Language, string Source, string? SourceUrl, string? Licence, string ContactsJson, string SignalsJson, int? Score, string ReasonsJson, string Stage, DateTime StageAt,
     string? LostReason, decimal? Value, string? Currency, string? ConsentJson, DateTime? CheckedAt, string? ChithiiId, DateTime CreatedAt)
 {
-    public Contact[] Contacts => Json.Read<Contact[]>(ContactsJson) ?? [];
-    public Signal[] Signals => Json.Read<Signal[]>(SignalsJson) ?? [];
-    public string[] Reasons => Json.Read<string[]>(ReasonsJson) ?? [];
-    public Consent? Consent => Json.Read<Consent>(ConsentJson);
+    [NotMapped] public Contact[] Contacts => Json.Read<Contact[]>(ContactsJson) ?? [];
+    [NotMapped] public Signal[] Signals => Json.Read<Signal[]>(SignalsJson) ?? [];
+    [NotMapped] public string[] Reasons => Json.Read<string[]>(ReasonsJson) ?? [];
+    [NotMapped] public Consent? Consent => Json.Read<Consent>(ConsentJson);
 }
 
 public static class Stage
