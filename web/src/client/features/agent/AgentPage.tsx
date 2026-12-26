@@ -233,8 +233,16 @@ function Chat({ project, panel }: { project: Project; panel?: boolean }) {
             : getStandardErrorMessage(error)}
         </div>
       ) : null}
-      <SecretCards />
-      {ai.on === false ? (
+      <div className="o-scroll max-h-[30dvh] overflow-y-auto">
+        <SecretCards />
+      </div>
+      {/* Once there is a conversation its answers need the room. */}
+      {ai.on === false && !empty ? (
+        <p className="mb-2">
+          No AI helper is connected yet. Paste its key here, or type “what is
+          left to connect”.
+        </p>
+      ) : ai.on === false ? (
         <div className="o-scroll mb-2 max-h-[50dvh] space-y-2 overflow-y-auto">
           <p>
             Connect an AI helper to ask questions. Paste its key right here, or

@@ -6,6 +6,7 @@ SEO Center is a self-hosted SEO workspace: website checks, keyword and rank trac
 | --- | --- | --- |
 | [product.md](product.md) | What SEO Center is, its modules, what is free, what needs a key, what it does not do, its limits | Anyone deciding to use it, and new team members |
 | [getting-started.md](getting-started.md) | First sign-in, the first website check, Google, reading results, alerts, inviting people | New customers and team members who are not technical |
+| [autopilot.md](autopilot.md) | Finding customers, writing to them and improving the website by itself: setup, rules, limits | Owners, and administrators |
 | [admin-guide.md](admin-guide.md) | Users and roles, connections, spend, health, updates, backups, password reset, troubleshooting | The person who runs the server |
 | [architecture.md](architecture.md) | The parts, the path of one request, jobs, how keys are stored, how outside services plug in, how to add a function, integration or job | Developers changing the code |
 | [database.md](database.md) | Tables by area, how they relate, how schema changes are made, personal data and secrets | Developers and administrators |
