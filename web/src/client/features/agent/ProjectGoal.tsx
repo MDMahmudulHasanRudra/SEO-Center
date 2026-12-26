@@ -1,3 +1,4 @@
+import { maskSecrets } from "@/client/features/chat-box/secrets";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -190,7 +191,7 @@ export function AgentWelcome({
   const save = useMutation({
     mutationFn: (goal: string) =>
       saveProjectGoal({
-        data: { projectId, goal },
+        data: { projectId, goal: maskSecrets(goal).text },
       }),
     onSuccess() {
       void client.invalidateQueries({

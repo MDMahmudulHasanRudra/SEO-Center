@@ -40,7 +40,8 @@ export function FreeSetup({
 
   return (
     <Panel className="p-4">
-      <details>
+      {/* Open while something is left, so the next step is in front of people. */}
+      <details open={Boolean(current)}>
         <summary className="cursor-pointer">
           <h2 className="inline text-base font-semibold">
             Set up everything free
