@@ -62,7 +62,10 @@ public class FakeMailServer
             {
                 await Say(stream, "354 go on");
                 var text = new StringBuilder();
-                while (await reader.ReadLineAsync() is { } part && part != ".") text.AppendLine(part);
+                // Kept exactly as it came, line endings too: other mail servers refuse a line that ends without a carriage return.
+                var one = new char[1];
+                while ((text.Length < 5 || text.ToString(text.Length - 5, 5) != "\r\n.\r\n") && await reader.ReadAsync(one) == 1) text.Append(one[0]);
+                text.Length = Math.Max(0, text.Length - 3);
                 if (DropAfterData) return;
                 lock (Sent) Sent.Add(text.ToString());
                 await Say(stream, "250 ok");
@@ -172,6 +175,7 @@ public class MailboxTests(App app) : IClassFixture<App>
         var (server, box, team) = await Connected();
         CostScope.Current = team;
         Assert.Equal("sent", (await box.Send(Out())).State);
+        Assert.DoesNotMatch("(?<!\r)\n", server.Sent.Single());
         var mail = server.Sent.Single().Replace("\r\n\t", " ").Replace("\r\n ", " ");
         Assert.Contains("From: Rahim <hello@shop.test>", mail);
         Assert.Contains("List-Unsubscribe: <https://seo.test/u/abc>, <mailto:hello@shop.test?subject=unsubscribe>", mail);
