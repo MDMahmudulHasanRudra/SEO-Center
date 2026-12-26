@@ -18,3 +18,20 @@ export function formatRelativeTime(iso: string): string {
   }
   return "just now";
 }
+
+/** "Dec 26, 05:40 PM" in the reader's own time. */
+export const formatTime = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** "Dec 26, 2026". */
+export const formatDay = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });

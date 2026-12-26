@@ -59,6 +59,14 @@ import { Route as AppPProjectIdWrappedRouteImport } from './routes/_app/p/$proje
 import { Route as AppPProjectIdAiVisibilityIndexRouteImport } from './routes/_app/p/$projectId/ai-visibility/index'
 import { Route as AppPProjectIdAiVisibilityResearchRouteImport } from './routes/_app/p/$projectId/ai-visibility/research'
 import { Route as AppPProjectIdAuditIndexRouteImport } from './routes/_app/p/$projectId/audit/index'
+import { Route as AppPProjectIdAutopilotIndexRouteImport } from './routes/_app/p/$projectId/autopilot/index'
+import { Route as AppPProjectIdAutopilotSetupRouteImport } from './routes/_app/p/$projectId/autopilot/setup'
+import { Route as AppPProjectIdCustomersIndexRouteImport } from './routes/_app/p/$projectId/customers/index'
+import { Route as AppPProjectIdCustomersFormsRouteImport } from './routes/_app/p/$projectId/customers/forms'
+import { Route as AppPProjectIdCustomersMessagesRouteImport } from './routes/_app/p/$projectId/customers/messages'
+import { Route as AppPProjectIdGrowthIndexRouteImport } from './routes/_app/p/$projectId/growth/index'
+import { Route as AppPProjectIdGrowthArticlesRouteImport } from './routes/_app/p/$projectId/growth/articles'
+import { Route as AppPProjectIdGrowthWebsiteRouteImport } from './routes/_app/p/$projectId/growth/website'
 import { Route as AppPProjectIdLocalSeoIndexRouteImport } from './routes/_app/p/$projectId/local-seo/index'
 import { Route as AppPProjectIdLocalSeoTrackerIdRouteImport } from './routes/_app/p/$projectId/local-seo/$trackerId'
 import { Route as AppPProjectIdRankTrackingIndexRouteImport } from './routes/_app/p/$projectId/rank-tracking/index'
@@ -329,6 +337,54 @@ const AppPProjectIdAuditIndexRoute = AppPProjectIdAuditIndexRouteImport.update({
   path: '/audit/',
   getParentRoute: () => AppPProjectIdRouteRoute,
 } as any)
+const AppPProjectIdAutopilotIndexRoute =
+  AppPProjectIdAutopilotIndexRouteImport.update({
+    id: '/autopilot/',
+    path: '/autopilot/',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdAutopilotSetupRoute =
+  AppPProjectIdAutopilotSetupRouteImport.update({
+    id: '/autopilot/setup',
+    path: '/autopilot/setup',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdCustomersIndexRoute =
+  AppPProjectIdCustomersIndexRouteImport.update({
+    id: '/customers/',
+    path: '/customers/',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdCustomersFormsRoute =
+  AppPProjectIdCustomersFormsRouteImport.update({
+    id: '/customers/forms',
+    path: '/customers/forms',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdCustomersMessagesRoute =
+  AppPProjectIdCustomersMessagesRouteImport.update({
+    id: '/customers/messages',
+    path: '/customers/messages',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdGrowthIndexRoute =
+  AppPProjectIdGrowthIndexRouteImport.update({
+    id: '/growth/',
+    path: '/growth/',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdGrowthArticlesRoute =
+  AppPProjectIdGrowthArticlesRouteImport.update({
+    id: '/growth/articles',
+    path: '/growth/articles',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
+const AppPProjectIdGrowthWebsiteRoute =
+  AppPProjectIdGrowthWebsiteRouteImport.update({
+    id: '/growth/website',
+    path: '/growth/website',
+    getParentRoute: () => AppPProjectIdRouteRoute,
+  } as any)
 const AppPProjectIdLocalSeoIndexRoute =
   AppPProjectIdLocalSeoIndexRouteImport.update({
     id: '/',
@@ -448,6 +504,11 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
+  '/p/$projectId/autopilot/setup': typeof AppPProjectIdAutopilotSetupRoute
+  '/p/$projectId/customers/forms': typeof AppPProjectIdCustomersFormsRoute
+  '/p/$projectId/customers/messages': typeof AppPProjectIdCustomersMessagesRoute
+  '/p/$projectId/growth/articles': typeof AppPProjectIdGrowthArticlesRoute
+  '/p/$projectId/growth/website': typeof AppPProjectIdGrowthWebsiteRoute
   '/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/reports/$reportId': typeof AppPProjectIdReportsReportIdRoute
@@ -456,6 +517,9 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
   '/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
+  '/p/$projectId/autopilot/': typeof AppPProjectIdAutopilotIndexRoute
+  '/p/$projectId/customers/': typeof AppPProjectIdCustomersIndexRoute
+  '/p/$projectId/growth/': typeof AppPProjectIdGrowthIndexRoute
   '/p/$projectId/local-seo/': typeof AppPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
@@ -503,6 +567,11 @@ export interface FileRoutesByTo {
   '/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/p/$projectId': typeof AppPProjectIdIndexRoute
   '/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
+  '/p/$projectId/autopilot/setup': typeof AppPProjectIdAutopilotSetupRoute
+  '/p/$projectId/customers/forms': typeof AppPProjectIdCustomersFormsRoute
+  '/p/$projectId/customers/messages': typeof AppPProjectIdCustomersMessagesRoute
+  '/p/$projectId/growth/articles': typeof AppPProjectIdGrowthArticlesRoute
+  '/p/$projectId/growth/website': typeof AppPProjectIdGrowthWebsiteRoute
   '/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
   '/p/$projectId/reports/$reportId': typeof AppPProjectIdReportsReportIdRoute
@@ -511,6 +580,9 @@ export interface FileRoutesByTo {
   '/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
   '/p/$projectId/ai-visibility': typeof AppPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit': typeof AppPProjectIdAuditIndexRoute
+  '/p/$projectId/autopilot': typeof AppPProjectIdAutopilotIndexRoute
+  '/p/$projectId/customers': typeof AppPProjectIdCustomersIndexRoute
+  '/p/$projectId/growth': typeof AppPProjectIdGrowthIndexRoute
   '/p/$projectId/local-seo': typeof AppPProjectIdLocalSeoIndexRoute
   '/p/$projectId/rank-tracking': typeof AppPProjectIdRankTrackingIndexRoute
   '/p/$projectId/reports': typeof AppPProjectIdReportsIndexRoute
@@ -568,6 +640,11 @@ export interface FileRoutesById {
   '/_app/p/$projectId/wrapped': typeof AppPProjectIdWrappedRoute
   '/_app/p/$projectId/': typeof AppPProjectIdIndexRoute
   '/_app/p/$projectId/ai-visibility/research': typeof AppPProjectIdAiVisibilityResearchRoute
+  '/_app/p/$projectId/autopilot/setup': typeof AppPProjectIdAutopilotSetupRoute
+  '/_app/p/$projectId/customers/forms': typeof AppPProjectIdCustomersFormsRoute
+  '/_app/p/$projectId/customers/messages': typeof AppPProjectIdCustomersMessagesRoute
+  '/_app/p/$projectId/growth/articles': typeof AppPProjectIdGrowthArticlesRoute
+  '/_app/p/$projectId/growth/website': typeof AppPProjectIdGrowthWebsiteRoute
   '/_app/p/$projectId/local-seo/$trackerId': typeof AppPProjectIdLocalSeoTrackerIdRoute
   '/_app/p/$projectId/rank-tracking/$configId': typeof AppPProjectIdRankTrackingConfigIdRoute
   '/_app/p/$projectId/reports/$reportId': typeof AppPProjectIdReportsReportIdRoute
@@ -576,6 +653,9 @@ export interface FileRoutesById {
   '/_app/p/$projectId/settings/integrations': typeof AppPProjectIdSettingsIntegrationsRoute
   '/_app/p/$projectId/ai-visibility/': typeof AppPProjectIdAiVisibilityIndexRoute
   '/_app/p/$projectId/audit/': typeof AppPProjectIdAuditIndexRoute
+  '/_app/p/$projectId/autopilot/': typeof AppPProjectIdAutopilotIndexRoute
+  '/_app/p/$projectId/customers/': typeof AppPProjectIdCustomersIndexRoute
+  '/_app/p/$projectId/growth/': typeof AppPProjectIdGrowthIndexRoute
   '/_app/p/$projectId/local-seo/': typeof AppPProjectIdLocalSeoIndexRoute
   '/_app/p/$projectId/rank-tracking/': typeof AppPProjectIdRankTrackingIndexRoute
   '/_app/p/$projectId/reports/': typeof AppPProjectIdReportsIndexRoute
@@ -631,6 +711,11 @@ export interface FileRouteTypes {
     | '/p/$projectId/wrapped'
     | '/p/$projectId/'
     | '/p/$projectId/ai-visibility/research'
+    | '/p/$projectId/autopilot/setup'
+    | '/p/$projectId/customers/forms'
+    | '/p/$projectId/customers/messages'
+    | '/p/$projectId/growth/articles'
+    | '/p/$projectId/growth/website'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/reports/$reportId'
@@ -639,6 +724,9 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/integrations'
     | '/p/$projectId/ai-visibility/'
     | '/p/$projectId/audit/'
+    | '/p/$projectId/autopilot/'
+    | '/p/$projectId/customers/'
+    | '/p/$projectId/growth/'
     | '/p/$projectId/local-seo/'
     | '/p/$projectId/rank-tracking/'
     | '/p/$projectId/reports/'
@@ -686,6 +774,11 @@ export interface FileRouteTypes {
     | '/p/$projectId/wrapped'
     | '/p/$projectId'
     | '/p/$projectId/ai-visibility/research'
+    | '/p/$projectId/autopilot/setup'
+    | '/p/$projectId/customers/forms'
+    | '/p/$projectId/customers/messages'
+    | '/p/$projectId/growth/articles'
+    | '/p/$projectId/growth/website'
     | '/p/$projectId/local-seo/$trackerId'
     | '/p/$projectId/rank-tracking/$configId'
     | '/p/$projectId/reports/$reportId'
@@ -694,6 +787,9 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/integrations'
     | '/p/$projectId/ai-visibility'
     | '/p/$projectId/audit'
+    | '/p/$projectId/autopilot'
+    | '/p/$projectId/customers'
+    | '/p/$projectId/growth'
     | '/p/$projectId/local-seo'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/reports'
@@ -750,6 +846,11 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/wrapped'
     | '/_app/p/$projectId/'
     | '/_app/p/$projectId/ai-visibility/research'
+    | '/_app/p/$projectId/autopilot/setup'
+    | '/_app/p/$projectId/customers/forms'
+    | '/_app/p/$projectId/customers/messages'
+    | '/_app/p/$projectId/growth/articles'
+    | '/_app/p/$projectId/growth/website'
     | '/_app/p/$projectId/local-seo/$trackerId'
     | '/_app/p/$projectId/rank-tracking/$configId'
     | '/_app/p/$projectId/reports/$reportId'
@@ -758,6 +859,9 @@ export interface FileRouteTypes {
     | '/_app/p/$projectId/settings/integrations'
     | '/_app/p/$projectId/ai-visibility/'
     | '/_app/p/$projectId/audit/'
+    | '/_app/p/$projectId/autopilot/'
+    | '/_app/p/$projectId/customers/'
+    | '/_app/p/$projectId/growth/'
     | '/_app/p/$projectId/local-seo/'
     | '/_app/p/$projectId/rank-tracking/'
     | '/_app/p/$projectId/reports/'
@@ -1130,6 +1234,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectIdAuditIndexRouteImport
       parentRoute: typeof AppPProjectIdRouteRoute
     }
+    '/_app/p/$projectId/autopilot/': {
+      id: '/_app/p/$projectId/autopilot/'
+      path: '/autopilot'
+      fullPath: '/p/$projectId/autopilot/'
+      preLoaderRoute: typeof AppPProjectIdAutopilotIndexRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/autopilot/setup': {
+      id: '/_app/p/$projectId/autopilot/setup'
+      path: '/autopilot/setup'
+      fullPath: '/p/$projectId/autopilot/setup'
+      preLoaderRoute: typeof AppPProjectIdAutopilotSetupRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/customers/': {
+      id: '/_app/p/$projectId/customers/'
+      path: '/customers'
+      fullPath: '/p/$projectId/customers/'
+      preLoaderRoute: typeof AppPProjectIdCustomersIndexRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/customers/forms': {
+      id: '/_app/p/$projectId/customers/forms'
+      path: '/customers/forms'
+      fullPath: '/p/$projectId/customers/forms'
+      preLoaderRoute: typeof AppPProjectIdCustomersFormsRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/customers/messages': {
+      id: '/_app/p/$projectId/customers/messages'
+      path: '/customers/messages'
+      fullPath: '/p/$projectId/customers/messages'
+      preLoaderRoute: typeof AppPProjectIdCustomersMessagesRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/growth/': {
+      id: '/_app/p/$projectId/growth/'
+      path: '/growth'
+      fullPath: '/p/$projectId/growth/'
+      preLoaderRoute: typeof AppPProjectIdGrowthIndexRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/growth/articles': {
+      id: '/_app/p/$projectId/growth/articles'
+      path: '/growth/articles'
+      fullPath: '/p/$projectId/growth/articles'
+      preLoaderRoute: typeof AppPProjectIdGrowthArticlesRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
+    '/_app/p/$projectId/growth/website': {
+      id: '/_app/p/$projectId/growth/website'
+      path: '/growth/website'
+      fullPath: '/p/$projectId/growth/website'
+      preLoaderRoute: typeof AppPProjectIdGrowthWebsiteRouteImport
+      parentRoute: typeof AppPProjectIdRouteRoute
+    }
     '/_app/p/$projectId/local-seo/': {
       id: '/_app/p/$projectId/local-seo/'
       path: '/'
@@ -1320,9 +1480,17 @@ interface AppPProjectIdRouteRouteChildren {
   AppPProjectIdSpeedRoute: typeof AppPProjectIdSpeedRoute
   AppPProjectIdWrappedRoute: typeof AppPProjectIdWrappedRoute
   AppPProjectIdIndexRoute: typeof AppPProjectIdIndexRoute
+  AppPProjectIdAutopilotSetupRoute: typeof AppPProjectIdAutopilotSetupRoute
+  AppPProjectIdCustomersFormsRoute: typeof AppPProjectIdCustomersFormsRoute
+  AppPProjectIdCustomersMessagesRoute: typeof AppPProjectIdCustomersMessagesRoute
+  AppPProjectIdGrowthArticlesRoute: typeof AppPProjectIdGrowthArticlesRoute
+  AppPProjectIdGrowthWebsiteRoute: typeof AppPProjectIdGrowthWebsiteRoute
   AppPProjectIdReportsReportIdRoute: typeof AppPProjectIdReportsReportIdRoute
   AppPProjectIdReportsTemplatesRoute: typeof AppPProjectIdReportsTemplatesRoute
   AppPProjectIdAuditIndexRoute: typeof AppPProjectIdAuditIndexRoute
+  AppPProjectIdAutopilotIndexRoute: typeof AppPProjectIdAutopilotIndexRoute
+  AppPProjectIdCustomersIndexRoute: typeof AppPProjectIdCustomersIndexRoute
+  AppPProjectIdGrowthIndexRoute: typeof AppPProjectIdGrowthIndexRoute
   AppPProjectIdReportsIndexRoute: typeof AppPProjectIdReportsIndexRoute
   AppPProjectIdAuditIssuesResultIdRoute: typeof AppPProjectIdAuditIssuesResultIdRoute
 }
@@ -1346,9 +1514,17 @@ const AppPProjectIdRouteRouteChildren: AppPProjectIdRouteRouteChildren = {
   AppPProjectIdSpeedRoute: AppPProjectIdSpeedRoute,
   AppPProjectIdWrappedRoute: AppPProjectIdWrappedRoute,
   AppPProjectIdIndexRoute: AppPProjectIdIndexRoute,
+  AppPProjectIdAutopilotSetupRoute: AppPProjectIdAutopilotSetupRoute,
+  AppPProjectIdCustomersFormsRoute: AppPProjectIdCustomersFormsRoute,
+  AppPProjectIdCustomersMessagesRoute: AppPProjectIdCustomersMessagesRoute,
+  AppPProjectIdGrowthArticlesRoute: AppPProjectIdGrowthArticlesRoute,
+  AppPProjectIdGrowthWebsiteRoute: AppPProjectIdGrowthWebsiteRoute,
   AppPProjectIdReportsReportIdRoute: AppPProjectIdReportsReportIdRoute,
   AppPProjectIdReportsTemplatesRoute: AppPProjectIdReportsTemplatesRoute,
   AppPProjectIdAuditIndexRoute: AppPProjectIdAuditIndexRoute,
+  AppPProjectIdAutopilotIndexRoute: AppPProjectIdAutopilotIndexRoute,
+  AppPProjectIdCustomersIndexRoute: AppPProjectIdCustomersIndexRoute,
+  AppPProjectIdGrowthIndexRoute: AppPProjectIdGrowthIndexRoute,
   AppPProjectIdReportsIndexRoute: AppPProjectIdReportsIndexRoute,
   AppPProjectIdAuditIssuesResultIdRoute: AppPProjectIdAuditIssuesResultIdRoute,
 }

@@ -83,7 +83,7 @@ export function QuickConnect({ googleFile }: { googleFile: boolean }) {
             {googleFile
               ? ", or drop Google's client_secret file here"
               : ""}
-            . We work out what it is, test it and save it.
+            . We work out what it is, test it and save it. You can also paste it into the assistant, or ask it “what is left to connect”.
           </p>
         </div>
         <form

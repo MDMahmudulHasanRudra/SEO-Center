@@ -16,7 +16,7 @@ public record Choice(string Value, string Label, [property: JsonIgnore] bool OnS
 public record Field(string Key, string Label, string Kind = "secret", string? Placeholder = null, string? Help = null, bool Required = true,
     string? Pattern = null, string? PatternHelp = null, Choice[]? Choices = null, string? Default = null);
 
-/// <param name="Group">start, google, ai, data, alerts or advanced: the heading it appears under.</param>
+/// <param name="Group">start, google, ai, customers, data, alerts or advanced: the heading it appears under.</param>
 /// <param name="Unlocks">What works once this is connected, in plain words.</param>
 public record Integration(string Id, string Name, string Group, int Order, string Summary, string[] Unlocks, Cost Cost, string CostNote, Step[] Steps, Field[] Fields)
 {

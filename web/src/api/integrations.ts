@@ -25,7 +25,7 @@ export type Integration = {
   shared: boolean;
   id: string;
   name: string;
-  group: "start" | "google" | "ai" | "data" | "alerts" | "advanced";
+  group: "start" | "google" | "ai" | "customers" | "data" | "alerts" | "advanced";
   summary: string;
   unlocks: string[];
   cost: "free" | "freeTier" | "paid";

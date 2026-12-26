@@ -11,7 +11,7 @@ namespace Seo.Api.Alerts;
 [Service]
 public class AlertSender(SeoDb db, IServiceProvider services, IBackgroundJobClient jobs, CallerService callers, IConfiguration config, ILogger<AlertSender> log)
 {
-    public static readonly string[] Kinds = ["monitor", "audit", "search", "weekly"];
+    public static readonly string[] Kinds = ["monitor", "audit", "search", "weekly", "autopilot"];
 
     public IChannel[] Channels => new[] { typeof(EmailSending), typeof(Telegram), typeof(Discord), typeof(Slack), typeof(Ntfy) }
         .Select(t => (IChannel)ActivatorUtilities.CreateInstance(services, t)).ToArray();

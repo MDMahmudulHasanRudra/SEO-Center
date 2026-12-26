@@ -27,6 +27,7 @@ public static class WebSecurity
         "ai-visibility/start", "ai-visibility/run", "audit/startAudit", "speed/run", "rank-tracking/triggerRankCheck", "freeRanks/checkLive", "freeRanks/refresh",
         "nearby/findPlaces", "local-seo/startLocalCheck", "local-seo/lookupLocalBusiness", "integrations/test", "integrations/save", "integrations/quick", "integrations/speedSignIn", "indexnow/submit", "alerts/test",
         "organization/sendTeamInvitation",
+        "site/wordpress", "site/github", "site/check",
     ];
 
     public static void AddWebSecurity(this WebApplicationBuilder builder)
@@ -125,7 +126,7 @@ public static class WebSecurity
     public static string SafePath(PathString path)
     {
         var parts = (path.Value ?? "").Split('/');
-        if (parts.Length > 2 && parts[1] is "s" or "e" or "report-map") parts[2] = "…";
+        if (parts.Length > 2 && parts[1] is "s" or "e" or "report-map" or "u" or "hooks") parts[parts[1] == "hooks" ? ^1 : 2] = "…";
         return string.Join('/', parts);
     }
 

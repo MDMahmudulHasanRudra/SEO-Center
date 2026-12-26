@@ -44,20 +44,26 @@ public class NearbyBusinesses(IHttpClientFactory http, IConfiguration config, Ca
         {
             var found = await cache.GetOrSet(Cache.Public("osm-places", query.ToLowerInvariant()), TimeSpan.FromDays(7), async () =>
             {
-                await names.WaitAsync();
-                try
-                {
-                    var wait = lastName.AddSeconds(1.1) - DateTime.UtcNow;
-                    if (wait > TimeSpan.Zero) await Task.Delay(wait);
-                    var url = (config["OpenStreetMap:NominatimUrl"] ?? "https://nominatim.openstreetmap.org/search") + "?format=jsonv2&limit=5&addressdetails=1&extratags=1&q=" + Uri.EscapeDataString(query);
-                    try { return new PlacesFound(ReadPlaces(await Get(new(HttpMethod.Get, url)))); }
-                    finally { lastName = DateTime.UtcNow; }
-                }
-                finally { names.Release(); }
+                return new PlacesFound(ReadPlaces(await Name("limit=5&addressdetails=1&extratags=1", query)));
             });
             return new { Ok = true, Message = (string?)null, found.Places };
         }
         catch (AppError e) { return new { Ok = false, Message = (string?)e.Message, Places = new List<FoundPlace>() }; }
+    }
+
+    /// <summary>A name looked up on Nominatim. The one door to it, so the whole app keeps to one request a second.</summary>
+    public async Task<JsonNode> Name(string parameters, string query)
+    {
+        await names.WaitAsync();
+        try
+        {
+            var wait = lastName.AddSeconds(1.1) - DateTime.UtcNow;
+            if (wait > TimeSpan.Zero) await Task.Delay(wait);
+            var url = (config["OpenStreetMap:NominatimUrl"] ?? "https://nominatim.openstreetmap.org/search") + $"?format=jsonv2&{parameters}&q=" + Uri.EscapeDataString(query);
+            try { return await Get(new(HttpMethod.Get, url)); }
+            finally { lastName = DateTime.UtcNow; }
+        }
+        finally { names.Release(); }
     }
 
     [Rpc("nearby/listNearby")]

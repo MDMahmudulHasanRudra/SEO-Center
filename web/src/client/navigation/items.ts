@@ -1,18 +1,24 @@
 import {
+  ArticleIcon,
   ChartLineIcon,
   ChatCenteredIcon,
   ChatsCircleIcon,
   MapPinIcon,
   ClipboardTextIcon,
+  EnvelopeSimpleIcon,
   FileTextIcon,
   GlobeIcon,
   SquaresFourIcon,
   LinkIcon,
   GaugeIcon,
   MagnifyingGlassIcon,
+  PencilLineIcon,
   PlugsConnectedIcon,
   PulseIcon,
+  RobotIcon,
+  TextboxIcon,
   TrendUpIcon,
+  UsersThreeIcon,
   WrenchIcon,
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
@@ -24,6 +30,8 @@ export enum Tool {
   Keywords = "Keywords",
   RankTracking = "Rankings",
   AiVisibility = "AI visibility",
+  Customers = "Customers",
+  Growth = "Website growth",
 }
 
 export const toolTabs = {
@@ -58,6 +66,32 @@ export const toolTabs = {
       label: "Tracking",
       to: "/p/$projectId/ai-visibility",
       icon: ChartLineIcon,
+    },
+  ],
+  [Tool.Customers]: [
+    { label: "Leads", to: "/p/$projectId/customers", icon: UsersThreeIcon },
+    {
+      label: "Messages",
+      to: "/p/$projectId/customers/messages",
+      icon: EnvelopeSimpleIcon,
+    },
+    {
+      label: "Website forms",
+      to: "/p/$projectId/customers/forms",
+      icon: TextboxIcon,
+    },
+  ],
+  [Tool.Growth]: [
+    { label: "Changes", to: "/p/$projectId/growth", icon: PencilLineIcon },
+    {
+      label: "Articles",
+      to: "/p/$projectId/growth/articles",
+      icon: ArticleIcon,
+    },
+    {
+      label: "Connection",
+      to: "/p/$projectId/growth/website",
+      icon: PlugsConnectedIcon,
     },
   ],
 } as const;
@@ -119,6 +153,29 @@ export function getProjectNavGroups(
           icon: FileTextIcon,
         },
       ]).filter((item) => item.to !== "/agent" || hasAgentAccess),
+    },
+    {
+      label: "Autopilot",
+      items: linkOptions([
+        {
+          label: "Overview",
+          to: "/p/$projectId/autopilot",
+          params,
+          icon: RobotIcon,
+        },
+        {
+          label: Tool.Customers,
+          to: sidebarDestination(projectId, Tool.Customers),
+          params,
+          icon: UsersThreeIcon,
+        },
+        {
+          label: Tool.Growth,
+          to: sidebarDestination(projectId, Tool.Growth),
+          params,
+          icon: PencilLineIcon,
+        },
+      ]),
     },
     {
       label: "My website",

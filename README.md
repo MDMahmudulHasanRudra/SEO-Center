@@ -33,6 +33,10 @@ To look around with made-up numbers instead, copy `.env.example` to `.env`, set 
 
 Settings, Data spend shows what the paid services charged.
 
+## Autopilot
+
+Tell it once what you sell and to whom. It then finds businesses in open data, reads their websites, writes to them from your own mailbox, answers simple questions and hands interested people to Chithii. It also improves the titles, descriptions and articles of your website and undoes what did not help. It asks before the first message and before each change until you switch that off, and Pause stops everything. What it may and may not do: [docs/autopilot.md](docs/autopilot.md).
+
 ## Look after it
 
 Back up the database and the key folder together. Without the key folder, everything saved on the Integrations page has to be entered again.

@@ -2,7 +2,15 @@ import { useId, useState } from "react";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { useAgentAccess } from "./useAgentAccess";
 import { FeedbackProvider } from "./Feedback";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { maskSecrets, onlySecrets } from "@/client/features/chat-box/secrets";
+import { connectSecrets } from "@/client/features/chat-box/store";
+import {
+  ChatProject,
+  ConnectList,
+  SecretCards,
+} from "@/client/features/chat-box/ChatConnect";
+import { readGoogleFile } from "@/client/features/connect/googleFile";
 import {
   ArrowDownIcon,
   ArrowBendUpLeftIcon,
@@ -21,10 +29,7 @@ import {
   Spinner,
 } from "@/client/components/optic";
 import { Textarea } from "@/client/components/ui/textarea";
-import {
-  ConnectCard,
-  useConnection,
-} from "@/client/features/connect/ConnectCard";
+import { useConnection } from "@/client/features/connect/ConnectCard";
 import { ProjectCrumb } from "@/client/features/projects/ProjectCrumb";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { getLastProjectId } from "@/client/lib/active-project";
@@ -120,7 +125,29 @@ export function AgentPage({ project, open }: Props) {
 
 type Project = { id: string; name: string; domain: string | null };
 
-function Chat({ project }: { project: Project }) {
+/** The same conversation, for the box that opens beside any page. */
+export function AgentPanel({ projectId }: { projectId: string }) {
+  const query = useQuery(projectsQueryOptions());
+  const access = useAgentAccess(projectId);
+  const project = query.data?.find((item) => item.id === projectId);
+  if (project && access.data)
+    return (
+      <FeedbackProvider key={project.id} projectId={project.id}>
+        <Chat project={project} panel />
+      </FeedbackProvider>
+    );
+  if (query.isPending || access.isPending) return <Spinner />;
+  return (
+    <SectionMessage title="AI assistant unavailable">
+      {query.isError || access.isError
+        ? getStandardErrorMessage(query.error ?? access.error)
+        : "Ask a workspace admin for access to this project."}
+    </SectionMessage>
+  );
+}
+
+function Chat({ project, panel }: { project: Project; panel?: boolean }) {
+  const client = useQueryClient();
   const chat = useConversation(project.id);
   const { history, updates, send, pending, loading, blocked, disabled } = chat;
   const { draft, setDraft, replyTo, field, reply, clearReply, clear, restore } =
@@ -137,7 +164,7 @@ function Chat({ project }: { project: Project }) {
   const [target, setTarget] = useState<ChatCursor>();
   const empty = !history.turns.length && !loading && !history.isError;
   const lastTurn = history.turns.at(-1);
-  usePageShortcuts(lastTurn ? { "/": () => setSearch(true) } : {});
+  usePageShortcuts(lastTurn && !panel ? { "/": () => setSearch(true) } : {});
   const error = chat.error;
   const canSuggest =
     !!lastTurn &&
@@ -167,22 +194,29 @@ function Chat({ project }: { project: Project }) {
     setDraft(request.text);
     field.current?.focus();
   };
+  /**
+   * Keys and passwords are taken out here, before anything is sent. Returns
+   * what may stay in the box, or null when the text held none.
+   */
+  function hide(text: string, around = text) {
+    const found = maskSecrets(text);
+    if (!found.secrets.length) return null;
+    connectSecrets(client, project.id, found.secrets, around);
+    return onlySecrets(found.text) ? "" : found.text;
+  }
   function submit() {
     const text = draft.trim();
-    if (!text || disabled) return;
+    if (!text) return;
+    const rest = hide(text);
+    if (rest !== null) return setDraft(rest);
+    if (disabled) return;
     latest();
     clear();
     send.mutate({ text, replyTo }, { onError: restore });
     field.current?.focus();
   }
 
-  const composer = ai.on === false ? (
-    // Someone can still read an old chat after the key is removed.
-    <ConnectCard id="ai" title="Connect an AI helper to start">
-      The assistant answers through an AI service of your choice. Google Gemini
-      has a free plan and takes about two minutes.
-    </ConnectCard>
-  ) : (
+  const composer = (
     <div className="agent-compose-area">
       {updates.isError ? (
         <div role="alert" className="agent-error">
@@ -199,6 +233,24 @@ function Chat({ project }: { project: Project }) {
             : getStandardErrorMessage(error)}
         </div>
       ) : null}
+      <div className="o-scroll max-h-[30dvh] overflow-y-auto">
+        <SecretCards />
+      </div>
+      {/* Once there is a conversation its answers need the room. */}
+      {ai.on === false && !empty ? (
+        <p className="mb-2">
+          No AI helper is connected yet. Paste its key here, or type “what is
+          left to connect”.
+        </p>
+      ) : ai.on === false ? (
+        <div className="o-scroll mb-2 max-h-[50dvh] space-y-2 overflow-y-auto">
+          <p>
+            Connect an AI helper to ask questions. Paste its key right here, or
+            type “what is left to connect”. Google Gemini has a free plan.
+          </p>
+          <ConnectList ids={["ai"]} />
+        </div>
+      ) : null}
       <SkillOptions
         lastTurn={lastTurn}
         disabled={disabled}
@@ -209,6 +261,15 @@ function Chat({ project }: { project: Project }) {
         onSubmit={(e) => {
           e.preventDefault();
           submit();
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const file = e.dataTransfer.files[0];
+          if (!file || file.size > 20_000) return;
+          void file.text().then((text) => {
+            if (readGoogleFile(text, window.location.origin)) hide(text);
+          });
         }}
       >
         {replyTo && (
@@ -242,6 +303,18 @@ function Chat({ project }: { project: Project }) {
             rows={1}
             maxLength={12000}
             value={draft}
+            onPaste={(e) => {
+              const pasted = e.clipboardData.getData("text");
+              const box = e.currentTarget;
+              const rest = hide(pasted, `${draft} ${pasted}`);
+              if (rest === null) return;
+              e.preventDefault();
+              setDraft(
+                draft.slice(0, box.selectionStart) +
+                  rest +
+                  draft.slice(box.selectionEnd),
+              );
+            }}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing)
@@ -305,8 +378,11 @@ function Chat({ project }: { project: Project }) {
     </div>
   );
 
+  const Frame = panel ? "div" : "main";
   return (
-    <main className="o-page agent-page">
+    <ChatProject.Provider value={project.id}>
+    <Frame className={panel ? "o-page agent-page h-full" : "o-page agent-page"}>
+      {panel ? null : (
       <PageHead
         parent={<ProjectCrumb project={project} />}
         title="AI assistant"
@@ -326,6 +402,7 @@ function Chat({ project }: { project: Project }) {
           )
         }
       />
+      )}
       {search && (
         <ChatSearch
           projectId={project.id}
@@ -410,6 +487,7 @@ function Chat({ project }: { project: Project }) {
           </div>
         </>
       )}
-    </main>
+    </Frame>
+    </ChatProject.Provider>
   );
 }

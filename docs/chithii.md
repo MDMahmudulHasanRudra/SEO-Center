@@ -35,3 +35,7 @@ Errors are `{ "error": { "code", "message" } }`: 401 for anything wrong with the
 - **Several projects of one Chithii customer:** the same person keeps one account and moves between the teams.
 - **Someone removed from a team** stays out until an administrator adds them again.
 - **A code** works once, for two minutes.
+
+## The other direction: leads go to Chithii
+
+Separate from the sign-in above, and it uses Chithii's public API: the team pastes a Chithii API key under **Integrations → Chithii**. SEO Center posts interested leads to `POST {address}/api/public/v1/leads` and takes `lead.stage_changed` webhooks at `POST /hooks/chithii/{key}` (signature `X-Chithii-Signature: t=…,v1=` HMAC-SHA256 of `<t>.<body>`, five minutes, each event once). Details: [autopilot.md](autopilot.md#chithii). Code: `Autopilot/Chithii/`, `Integrations/ChithiiKey.cs`. Tests: `ChithiiTests.cs`.

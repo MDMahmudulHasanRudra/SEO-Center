@@ -19,6 +19,8 @@ database user's password, set `DB_PASSWORD` to it, and start again.
 Without `TrustedProxies`, everyone behind a proxy shares one address, so the sign-in limit (10 tries a minute) is
 shared too. Set it whenever there is a proxy.
 
+WordPress sends the connection password back in the address `/connect/wordpress`. Your reverse proxy must not log that address: `deploy/nginx-seo.conf` switches its log off, and the supplied Caddy setup keeps no access log.
+
 ## Headers
 
 - Content-Security-Policy on every answer (`Core/WebSecurity.cs`). Shared reports and embeds send their own.

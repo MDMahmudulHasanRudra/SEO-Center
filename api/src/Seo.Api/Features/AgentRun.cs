@@ -46,7 +46,7 @@ public class AgentRun(OpenRouter router, IServiceScopeFactory scopes, SeoDb db, 
         "get_google_analytics_organic_overview", "get_google_analytics_organic_landing_pages", "get_google_analytics_traffic_acquisition", "get_google_analytics_key_events"];
     static readonly HashSet<string> Writes = ["add_rank_tracking_keywords", "archive_rank_tracker", "complete_ai_research_setup", "create_rank_tracker", "delete_report", "delete_report_template", "delete_site_audit", "pin_rank_tracking_keywords",
         "remove_rank_tracking_keywords", "remove_saved_keywords", "run_ai_visibility_check", "run_rank_tracker", "run_site_audit", "save_ai_visibility_tracker", "save_keywords", "save_project_website_setup", "save_report", "save_report_template",
-        "set_ai_visibility_schedule", "set_google_analytics_property", "set_rank_tracker_schedule", "set_report_sharing", "set_search_console_site", "submit_indexnow_urls", "update_ai_research_keywords", "update_project_context"];
+        "pause_autopilot", "resume_autopilot", "set_ai_visibility_schedule", "set_google_analytics_property", "set_rank_tracker_schedule", "set_report_sharing", "set_search_console_site", "submit_indexnow_urls", "update_ai_research_keywords", "update_project_context"];
     static readonly ToolHost.Entry[] Offered = ToolHost.Tools.Where(t => !Hidden.Contains(t.Tool.Name)).ToArray();
 
     static JsonObject Describe(string name, string? description, JsonNode schema) => new() { ["type"] = "function", ["function"] = new JsonObject { ["name"] = name, ["description"] = description, ["parameters"] = schema } };
@@ -183,6 +183,7 @@ public class AgentRun(OpenRouter router, IServiceScopeFactory scopes, SeoDb db, 
         var ideas = await Look("get_suggested_keywords", []);
         var trackers = await Look("get_rank_tracker", []);
         // The facts come first and stay the same between questions, so the model reads them only once.
+        var autopilot = await Look("get_autopilot_status", []);
         var facts = $"""
             {AgentPrompts.Small}
             Website: {ctx.Project.Domain} ({ctx.Project.Name}), market {Markets.Country(ctx.Project.LocationCode)}, language {ctx.Project.LanguageCode}
@@ -193,6 +194,7 @@ public class AgentRun(OpenRouter router, IServiceScopeFactory scopes, SeoDb db, 
             Saved keywords: {Few(saved, 2000)}
             Suggested keywords: {Few(ideas, 1200)}
             Rank tracking: {Few(trackers, 1200)}
+            The autopilot (finds customers and improves the website by itself), and what it did in the last day: {Few(autopilot, 1500)}
             """;
         var messages = new JsonArray(OpenRouter.Said("system", facts));
         foreach (var prior in previous.TakeLast(3).Where(p => p.Answer != ""))
@@ -280,6 +282,8 @@ public class AgentRun(OpenRouter router, IServiceScopeFactory scopes, SeoDb db, 
         if (!await save()) throw new OperationCanceledException();
         update(true);
         var outcome = name == "search_chat_history" ? await History(ctx, args)
+            // Text from outside (a lead's name, a reply) must not be able to switch sending back on.
+            : name == "resume_autopilot" && !AgentAnswers.AsksToStart(turn.Question) ? new("Only the user can ask for this. Tell them to type “start the autopilot again”.", null, true)
             : CostScope.Spent?.Usd >= LookupUsd ? new("The lookup budget for this reply is used up. Answer with the evidence you have, and say what is still missing.", null, true)
             : await Tool(ctx, name, args, baseUrl, stop);
         lock (turn)

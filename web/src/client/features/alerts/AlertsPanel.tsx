@@ -25,6 +25,7 @@ const KINDS: { id: AlertKind; label: string }[] = [
   { id: "audit", label: "Site check findings" },
   { id: "search", label: "Google traffic changes" },
   { id: "weekly", label: "Monday report" },
+  { id: "autopilot", label: "Autopilot needs you" },
 ];
 
 /** "Where alerts go": which connected channels get this project's alerts. */

@@ -11,6 +11,10 @@ using Seo.Api.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("Db") ?? throw new InvalidOperationException("ConnectionStrings:Db is required");
+// Npgsql otherwise tries Kerberos on every new connection, and on Alpine that crashes the whole app when several open at once.
+var database = new Npgsql.NpgsqlConnectionStringBuilder(connection);
+if (database.GssEncryptionMode != Npgsql.GssEncryptionMode.Require) database.GssEncryptionMode = Npgsql.GssEncryptionMode.Disable;
+builder.Configuration["ConnectionStrings:Db"] = connection = database.ConnectionString;
 
 // Values saved on the Integrations page win over .env and take effect at once.
 var saved = new Seo.Api.Integrations.SavedConfiguration();
@@ -58,6 +62,8 @@ builder.Services.AddScoped<Seo.Api.Providers.Posthog>();
 builder.Services.AddScoped<Seo.Api.Providers.Umami>();
 builder.Services.AddScoped<Seo.Api.Providers.Plausible>();
 builder.Services.AddHttpClient("google", c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddScoped<Seo.Api.Autopilot.ISiteWriter>(s => s.GetRequiredService<Seo.Api.Autopilot.SiteWriter>());
+builder.Services.AddHttpClient("github", c => c.Timeout = TimeSpan.FromSeconds(40));
 builder.Services.AddSingleton<FileStore>();
 builder.Services.AddSingleton<Secrets>();
 builder.Services.AddSingleton<Seo.Api.Crawl.PublicWeb>();
@@ -127,6 +133,10 @@ Seo.Api.Features.LocalSeo.Map(app);
 Seo.Api.Features.ReportPages.Map(app);
 Seo.Api.Features.Embeds.Map(app);
 Seo.Api.Features.AgentSkills.Map(app);
+Seo.Api.Autopilot.Unsubscribe.Map(app);
+Seo.Api.Autopilot.PublicForms.Map(app);
+Seo.Api.Autopilot.WebsiteReturn.Map(app);
+Seo.Api.Autopilot.ChithiiHooks.Map(app);
 app.UseSeoMcp();
 app.Map("/api/{**rest}", IResult () => throw AppError.NotFound());
 app.MapFallbackToFile("index.html");

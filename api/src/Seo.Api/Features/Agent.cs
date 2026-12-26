@@ -132,7 +132,9 @@ public partial class Agent(SeoDb db, IServiceScopeFactory scopes, OpenRouter rou
         var text = input.Text.Trim();
         if (text == "") throw AppError.Invalid("Write a message first.");
         if (input.Skill is not null && !AgentSkills.All.ContainsKey(input.Skill)) throw AppError.Invalid("There is no such skill.");
-        if (!router.Configured) throw new AppError("AUTH_CONFIG_MISSING", "Connect an AI helper on the Integrations page to use the chat.");
+        // A key or password must never reach a model or be kept in the chat; the browser normally catches it first.
+        var (masked, secret) = Integrations.KeyShapes.Mask(text);
+        text = masked;
         var last = await Latest(db, ctx);
         if (last?.Id != input.ParentId?.ToString() || last?.Status == Running) throw new AppError("CONFLICT");
         var previous = (await Newest(Mine(db, ctx).AsNoTracking()).Take(8).ToListAsync()).AsEnumerable().Reverse().Select(Turn.Of).ToList();
@@ -147,8 +149,23 @@ public partial class Agent(SeoDb db, IServiceScopeFactory scopes, OpenRouter rou
         if (replyTo is not null) turn.Activity.Add(new JsonObject { ["quote"] = true, ["title"] = replyTo.Question[..Math.Min(180, replyTo.Question.Length)] });
         else if (input.Skill is not null) turn.Activity.Add(new JsonObject { ["starter"] = input.Skill, ["title"] = $"Selected {input.Skill.Replace('-', ' ')} skill" });
 
+        // Some things are answered by the app itself, with any model and with none.
+        await using (var own = scopes.CreateAsyncScope())
+            if (await AgentAnswers.For(own.ServiceProvider, ctx, text, secret, router.Configured) is { } ready)
+            {
+                (turn.Answer, turn.Status) = (ready.Answer, Complete);
+                if (ready.Item is { } item) turn.Activity.Add(item);
+            }
+
         var thread = last?.ThreadId ?? await Thread(ctx);
-        if (await db.Database.ExecuteSqlAsync($"insert into agent_turns (id, thread_id, position, question, answer, activity, status, started_at, updated_at) values ({turn.Id}, {thread}, {turn.Position}, {text}, '', {turn.Activity.ToJsonString()}, {Running}, {now}, {now}) on conflict do nothing") == 0) throw new AppError("CONFLICT");
+        if (await db.Database.ExecuteSqlAsync($"insert into agent_turns (id, thread_id, position, question, answer, activity, status, started_at, updated_at) values ({turn.Id}, {thread}, {turn.Position}, {text}, {turn.Answer}, {turn.Activity.ToJsonString()}, {turn.Status}, {now}, {now}) on conflict do nothing") == 0) throw new AppError("CONFLICT");
+        if (turn.Status == Complete)
+        {
+            var done = Channel.CreateUnbounded<string>();
+            done.Writer.TryWrite(JsonSerializer.Serialize(turn, Json.Options));
+            done.Writer.Complete();
+            return new Stream(done.Reader);
+        }
 
         // The answer is written whether or not the page stays open.
         var lines = Channel.CreateUnbounded<string>();

@@ -59,7 +59,7 @@ public class IntegrationTests(App app) : IClassFixture<App>
         Assert.Equal(all.Count, all.Select(i => i.Id).Distinct().Count());
         foreach (var i in all)
         {
-            Assert.Contains(i.Group, new[] { "start", "google", "ai", "data", "alerts", "advanced" });
+            Assert.Contains(i.Group, new[] { "start", "google", "ai", "customers", "data", "alerts", "advanced" });
             Assert.True(i.Unlocks.Length > 0 && i.Fields.Length > 0 && i.Steps.Length > 0, i.Id);
             Assert.All(i.Steps.Where(s => s.Url is not null), s => Assert.StartsWith("https://", s.Url));
         }
