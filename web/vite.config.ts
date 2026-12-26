@@ -6,7 +6,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 const api = process.env.SEO_API_URL ?? "http://localhost:5080";
 // Paths the .NET server answers itself, beside the app's own pages.
-const proxied = ["/api", "/mcp", "/oauth", "/.well-known", "/r/", "/s/", "/e/", "/report-map", "/skills"];
+const proxied = ["/api", "/mcp", "/oauth", "/.well-known", "/r/", "/s/", "/e/", "/report-map", "/skills", "/f/"];
 
 export default defineConfig({
   publicDir: "src/public",

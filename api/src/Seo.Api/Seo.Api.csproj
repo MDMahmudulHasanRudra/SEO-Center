@@ -29,6 +29,7 @@
     <None Update="Resources\*.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Resources\sql\*.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Assets\widget.html" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Assets\form-widget.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
