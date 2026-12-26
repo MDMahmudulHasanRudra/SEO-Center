@@ -1,13 +1,32 @@
 using Hangfire;
+using Hangfire.Storage;
 using Seo.Api.Core;
 
 namespace Seo.Api.Jobs;
 
 public static class RecurringJobs
 {
+    static readonly TimeSpan Pause = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Sets the timed jobs up. A server that was killed can leave a lock behind for ten minutes, and the website must not
+    /// stay down for that: the jobs of the last start are still in the database, so the rest is done while the app runs.
+    /// </summary>
     public static void Register(IServiceProvider services)
     {
-        var jobs = services.GetRequiredService<IRecurringJobManager>();
+        var log = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(RecurringJobs));
+        if (!Try()) _ = Task.Run(async () => { do await Task.Delay(Pause); while (!Try()); });
+
+        bool Try()
+        {
+            try { AddAll(services.GetRequiredService<IRecurringJobManager>()); return true; }
+            catch (DistributedLockTimeoutException e) { log.LogWarning("The timed jobs are locked, trying again in a minute: {Message}", e.Message); return false; }
+            catch (ObjectDisposedException) { return true; }
+        }
+    }
+
+    static void AddAll(IRecurringJobManager jobs)
+    {
         jobs.AddOrUpdate<RankCheckJob>("rank-checks", j => j.StartDue(), "*/5 * * * *");
         jobs.AddOrUpdate<Features.SiteAudit>("site-audits", j => j.StartDue(), "*/5 * * * *");
         jobs.AddOrUpdate<AiVisibilityJob>("ai-visibility", j => j.StartDue(), "*/5 * * * *");
