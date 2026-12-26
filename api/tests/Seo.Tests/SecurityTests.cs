@@ -188,6 +188,8 @@ public class SecurityTests(App app) : IClassFixture<App>
     [InlineData("/s/secretToken123/raw", "/s/…/raw")]
     [InlineData("/e/emb_secretToken", "/e/…")]
     [InlineData("/report-map/secretPass/3/1/1", "/report-map/…/3/1/1")]
+    [InlineData("/u/secretToken", "/u/…")]
+    [InlineData("/hooks/chithii/secretKey", "/hooks/chithii/…")]
     [InlineData("/api/rpc/projects/getProjects", "/api/rpc/projects/getProjects")]
     public void Secret_addresses_are_cut_out_of_the_log(string path, string logged) => Assert.Equal(logged, Seo.Api.Core.WebSecurity.SafePath(path));
 
