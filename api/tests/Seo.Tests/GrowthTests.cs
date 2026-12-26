@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Seo.Api.Alerts;
 using Seo.Api.Autopilot;
 using Seo.Api.Autopilot.Growth;
+using LivePage = Seo.Api.Autopilot.Growth.LivePage;
 using Seo.Api.Core;
 using Seo.Api.Data;
 using Seo.Api.Data.Entities;
