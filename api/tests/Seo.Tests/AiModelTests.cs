@@ -158,6 +158,24 @@ public class AiModelTests(App app) : IClassFixture<App>
         Assert.Equal(2500, (int)fake.Got[^1].Body!["max_tokens"]!);
     }
 
+    [Fact]
+    public async Task Chithii_ai_is_made_to_start_with_the_tool_an_answer_needs()
+    {
+        await using var fake = await Fake.Start();
+        var turn = 0;
+        fake.Answer = asked => asked.Path.EndsWith("/models") ? new(200, """{"data":[{"id":"loaded-model"}]}""")
+            : ++turn == 1 ? new(200, """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[""" + Call + "]}}]}") : Said("""{"name":"Acme","tags":["a"]}""");
+        ModelTool[] needed = [Tools[0] with { First = true }];
+        Assert.NotNull(await Router(fake, Settings("chithii")).Ask<Answered>("x", "s", new { }, Wanted, "high", 500, default, needed));
+        var asked = fake.Got.Where(g => g.Body is not null).Select(g => g.Body!).ToList();
+        Assert.Equal((2, needed[0].Name), (asked.Count, (string)asked[0]["tool_choice"]!["function"]!["name"]!));
+        Assert.NotNull(asked[1]["tools"]);
+        Assert.Null(asked[1]["tool_choice"]);
+
+        await Router(fake, Settings("gemini")).Ask<Answered>("x", "s", new { }, Wanted, "high", 500, default, needed);
+        Assert.Null(fake.Got[^1].Body!["tool_choice"]);
+    }
+
     [Theory]
     [InlineData("gemini", 400, """[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]""", "AUTH_CONFIG_MISSING", "did not accept the API key")]
     [InlineData("mistral", 401, """{"detail":"Invalid API Key"}""", "AUTH_CONFIG_MISSING", "did not accept")]
