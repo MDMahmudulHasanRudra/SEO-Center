@@ -69,7 +69,7 @@ public class AiResearch(SeoDb db, Cache cache, OpenRouter model, AiVisibility tr
         var exclude = (input.ExcludePrompts ?? []).Where(p => p.Trim() != "").ToArray();
         CostScope.Current = ctx;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        limit.CancelAfter(TimeSpan.FromSeconds(60));
+        limit.CancelAfter(model.Allow(TimeSpan.FromSeconds(60)));
         GeneratedTopic? made;
         try
         {

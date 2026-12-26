@@ -6,8 +6,9 @@ namespace Seo.Api.Providers;
 
 /// <summary>One place a language model can come from, and what its OpenAI-style API accepts.</summary>
 /// <param name="Model">The model used when none is typed. Empty: the first one the server lists.</param>
+/// <param name="Slow">Runs without a graphics card: it writes about ten words a second, one answer at a time.</param>
 /// <param name="SchemaWithTools">Whether a schema for the answer may be sent together with tools.</param>
-public record AiProvider(string Id, string Name, string Url, string Model, string KeyUrl, bool SchemaWithTools = false, bool Strict = false)
+public record AiProvider(string Id, string Name, string Url, string Model, string KeyUrl, bool SchemaWithTools = false, bool Strict = false, bool Slow = false)
 {
     public bool Local => Id is "ollama" or "lmstudio";
     /// <summary>Only here does the person say where the server is.</summary>
@@ -15,6 +16,7 @@ public record AiProvider(string Id, string Name, string Url, string Model, strin
 
     public static readonly AiProvider[] All =
     [
+        new("chithii", "Chithii AI", "https://ai.chithii.com/v1", "", "https://ai.chithii.com/keys", Slow: true),
         new("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite", "https://aistudio.google.com/apikey"),
         new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "z-ai/glm-5.3:free", "https://openrouter.ai/settings/keys", SchemaWithTools: true, Strict: true),
         new("groq", "Groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b", "https://console.groq.com/keys", Strict: true),
@@ -37,7 +39,7 @@ public record AiSetup(AiProvider Provider, string? Key, string? Model, string Ur
         // Keys saved before there was a choice mean OpenRouter, and keep the model they had then.
         var (chosen, key, older) = (Get("Ai:Provider"), Get("Ai:ApiKey"), Get("OpenRouter:ApiKey"));
         var before = chosen is null && key is null && older is not null;
-        var provider = AiProvider.All.FirstOrDefault(p => p.Id == (before ? "openrouter" : chosen ?? "gemini")) ?? AiProvider.All[0];
+        var provider = AiProvider.All.FirstOrDefault(p => p.Id == (before ? "openrouter" : chosen ?? "gemini")) ?? AiProvider.All.First(p => p.Id == "gemini");
         var router = provider.Id == "openrouter";
         if (router) key ??= older;
         var model = Get("Ai:Model") is { } typed && !typed.Equals("default", StringComparison.OrdinalIgnoreCase) ? typed : router && key == older ? Get("OpenRouter:Model") : null;

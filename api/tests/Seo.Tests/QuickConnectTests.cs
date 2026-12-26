@@ -62,6 +62,7 @@ public class QuickConnectTests(App app) : IClassFixture<App>
     [Theory]
     [InlineData("sk-or-v1-abcdefabcdef", true, "ai:openrouter")]
     [InlineData("export GROQ_API_KEY=\"gsk_abcdefabcdefabcd\"", true, "ai:groq")]
+    [InlineData("rudra_abcdefabcdefabcd", true, "ai:chithii")]
     [InlineData("tvly-abcdefabcdefabcd", true, "web-search:tavily")]
     [InlineData("opr_live_abcdefabcdef", true, "openpagerank")]
     [InlineData("AIza" + "SyA-abcdefghijklmnopqrstuvwxyz12345", true, "google-api,ai:gemini,google-maps")]

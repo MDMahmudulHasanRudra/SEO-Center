@@ -276,7 +276,7 @@ public partial class Agent(SeoDb db, IServiceScopeFactory scopes, OpenRouter rou
         try
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
-            limit.CancelAfter(TimeSpan.FromSeconds(12));
+            limit.CancelAfter(router.Allow(TimeSpan.FromSeconds(12)));
             var message = await router.Chat(new()
             {
                 ["messages"] = new JsonArray(OpenRouter.Said("system", AgentPrompts.Suggest), OpenRouter.Said("user", Json.Write(new

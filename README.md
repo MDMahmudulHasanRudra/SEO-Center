@@ -24,7 +24,7 @@ Everything else is connected inside the app, on the **Integrations** page. Paste
 | --- | --- | --- |
 | Google | Real clicks, positions and visitors of your own website | Free |
 | Google speed tests | Page speed and how fast real visitors found it | Free |
-| AI helper (Gemini, Groq, OpenRouter, Ollama and others) | The assistant, reports, suggestions | Some have a free plan |
+| AI helper (Gemini, Groq, OpenRouter, Chithii AI, Ollama and others) | The assistant, reports, suggestions | Some have a free plan |
 | Bing Webmaster Tools | Links to your own website | Free |
 | Email, Telegram, Discord, Slack, ntfy | Alerts and the weekly report | Free |
 | DataForSEO | Exact search volumes, difficulty, any website's backlinks, AI answers | Paid |

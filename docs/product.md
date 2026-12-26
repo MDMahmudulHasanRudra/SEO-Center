@@ -72,7 +72,7 @@ Costs are the ones the Integrations page shows. The details are in [integrations
 | --- | --- |
 | Google Search Console and Analytics | Real clicks, positions and visitors; free daily rankings; Sign in with Google |
 | Google speed tests | Speed and quality scores; visitor numbers from Chrome UX Report |
-| AI helper (Gemini, OpenRouter, Groq, Mistral, or Ollama on this computer) | The assistant, reports, prompt ideas. Some providers have free plans |
+| AI helper (Gemini, OpenRouter, Groq, Mistral, Chithii AI, or Ollama on this computer) | The assistant, reports, prompt ideas. Some providers have free plans |
 | Web search (Tavily or Exa) | The assistant can search the web. Free allowance |
 | Bing Webmaster Tools | Links and searches on Bing for your own site |
 | Open PageRank | Link score for domains. Free, one internet address only |

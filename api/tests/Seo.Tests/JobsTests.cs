@@ -135,6 +135,18 @@ public class JobsCrashTests
         // What was saved before the crash is not fetched again.
         Assert.Equal(1, reads["/"]);
     }
+
+    [Fact]
+    public async Task A_lock_left_by_a_crash_does_not_keep_the_website_down()
+    {
+        await using var server = new Crashable();
+        await server.Create();
+        await server.Start();
+        server.Kill();
+        await server.Query("insert into hangfire.lock (resource, acquired) values ('hangfire:lock:recurring-job:rank-checks', now()) on conflict (resource) do update set acquired = excluded.acquired");
+        await server.Start();
+        Assert.Contains("trying again in a minute", server.Log.ToString());
+    }
 }
 
 public class JobsTests(App app) : IClassFixture<App>
