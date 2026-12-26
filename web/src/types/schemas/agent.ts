@@ -94,6 +94,8 @@ export const activitySchema = z.object({
   detail: z.string().optional(),
   report: z.object({ title: z.string(), savedAt: z.number() }).optional(),
   quote: z.boolean().optional(),
+  connect: z.array(z.string()).optional(),
+  left: z.boolean().optional(),
   changesProject: z.boolean().optional(),
   changedGoogleConnection: z.enum(["gsc", "ga4"]).optional(),
   starter: z.enum(StarterSkill).optional(),

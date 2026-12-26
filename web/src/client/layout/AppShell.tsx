@@ -1,3 +1,4 @@
+import { ChatBox } from "@/client/features/chat-box/ChatBox";
 import * as React from "react";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { Link, useLocation } from "@tanstack/react-router";
@@ -106,6 +107,10 @@ export function AuthenticatedAppLayout({
           suppressed={location.pathname === `/p/${openedProjectId}/wrapped`}
           onOpenChange={setWrappedOpen}
         />
+      ) : null}
+
+      {ready && sidebarProjectId ? (
+        <ChatBox projectId={sidebarProjectId} />
       ) : null}
 
       {ready ? (

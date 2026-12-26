@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Seo.Api.Core;
+using Seo.Api.Data;
 using Seo.Api.Mcp;
 
 namespace Seo.Api.Features;
@@ -41,6 +43,14 @@ public static partial class AgentAnswers
 
     static JsonObject Cards(IEnumerable<string> ids, bool left = false) => new() { ["title"] = "Connections", ["connect"] = new JsonArray([.. ids.Select(i => (JsonNode?)i)]), ["left"] = left };
 
+    // Services know themselves whether they are on; these two belong to the website and only the database knows.
+    static async Task<IEnumerable<string>> Left(SeoDb db, string projectId)
+    {
+        var website = (await db.Database.SqlQuery<int>($"select count(*)::int as \"Value\" from site_connections where project_id = {projectId}").ToListAsync())[0] > 0;
+        var google = await db.GscConnections.AnyAsync(c => c.ProjectId == projectId);
+        return Important.Where(id => !(id == "website" && website) && !(id == "search-console" && google));
+    }
+
     /// <summary>Null when the model should answer.</summary>
     /// <param name="secret">The message carried a key or password; <paramref name="text"/> is already masked.</param>
     public static async Task<Ready?> For(IServiceProvider services, Ctx ctx, string text, bool secret, bool ai)
@@ -54,7 +64,7 @@ public static partial class AgentAnswers
         var tools = services.GetRequiredService<AutopilotTools>();
         if (PauseIt().IsMatch(asked)) return new(await tools.Pause(ctx));
         if (StartIt().IsMatch(asked)) return new(await tools.Resume(ctx));
-        if (WhatIsLeft().IsMatch(asked)) return new(Say("Here is what can still be connected. Paste the key in a card, or press “Show me where”.", "যা যা এখনো যুক্ত করা যায় তা নিচে। কার্ডে কী পেস্ট করুন, অথবা “Show me where” চাপুন।"), Cards(Important, left: true));
+        if (WhatIsLeft().IsMatch(asked)) return new(Say("Here is what can still be connected. Paste the key in a card, or press “Show me where”.", "যা যা এখনো যুক্ত করা যায় তা নিচে। কার্ডে কী পেস্ট করুন, অথবা “Show me where” চাপুন।"), Cards(await Left(services.GetRequiredService<SeoDb>(), ctx.ProjectId), left: true));
         if (ConnectOne().Match(asked) is { Success: true } wanted
             && Services.FirstOrDefault(s => s.Words.Contains(wanted.Groups["what"].Value, StringComparer.OrdinalIgnoreCase)).Ids is { } ids)
             return new(Say("Here you go. Paste it in the card, or press “Show me where” for the steps.", "এই যে। কার্ডে পেস্ট করুন, অথবা ধাপগুলো দেখতে “Show me where” চাপুন।"), Cards(ids));

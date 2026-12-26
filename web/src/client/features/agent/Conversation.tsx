@@ -20,6 +20,7 @@ import {
 } from "@/types/schemas/agent";
 import { SkillCard } from "./Skills";
 import { Feedback } from "./Feedback";
+import { ConnectList } from "@/client/features/chat-box/ChatConnect";
 
 // Older replies sometimes put a run UUID in parentheses. Leave URL paths
 // and query parameters intact so the linked records still open.
@@ -211,6 +212,7 @@ const Exchange = memo(function Exchange({
       ));
   const quote = turn.activity.find((action) => action.quote);
   const skill = turn.activity.find((action) => action.starter)?.starter;
+  const connect = turn.activity.find((action) => action.connect);
   return (
     <article
       className="agent-turn"
@@ -232,6 +234,9 @@ const Exchange = memo(function Exchange({
       )}
       <Progress turn={turn} />
       {turn.answer ? <Answer text={chatText(turn.answer)} /> : null}
+      {connect?.connect ? (
+        <ConnectList ids={connect.connect} left={connect.left} />
+      ) : null}
       <Reports turn={turn} />
       {issue ? (
         <p role="status" className="agent-issue">
