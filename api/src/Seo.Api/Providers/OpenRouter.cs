@@ -26,7 +26,8 @@ public static class Shape
 }
 
 /// <summary>Something the model may call while it works. A thrown AppError is told to the model, not to the user.</summary>
-public record ModelTool(string Name, string Description, JsonObject Input, Func<JsonNode, CancellationToken, Task<object?>> Run);
+/// <param name="First">The answer needs this one, so a small model that would skip it is made to start with it.</param>
+public record ModelTool(string Name, string Description, JsonObject Input, Func<JsonNode, CancellationToken, Task<object?>> Run, bool First = false);
 
 /// <summary>Language models, from whichever AI helper is connected. The key "sample" answers with made-up text and calls nobody.</summary>
 public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache cache, ILogger<OpenRouter> log)
@@ -34,6 +35,7 @@ public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache
     AiSetup Setup => AiSetup.From(k => config[k]);
     public bool Configured => Setup.Configured;
     public bool Sample => Setup.Sample;
+    public bool Slow => Setup.Provider.Slow;
     /// <summary>How long to wait for work that usually takes this long. The longest, 2 minutes, stays under the 5 at which nginx gives up.</summary>
     public TimeSpan Allow(TimeSpan usual) => Setup.Provider.Slow ? usual * 2.4 : usual;
     public string Model => Setup.Model ?? "";
@@ -277,6 +279,8 @@ public class OpenRouter(IHttpClientFactory clients, IConfiguration config, Cache
             // The last step has no tools left, so it must answer.
             var offered = tools.Length > 0 && step < steps && !repaired;
             if (offered) body["tools"] = Describe(tools);
+            if (offered && step == 1 && setup.Provider.Slow && tools.FirstOrDefault(t => t.First) is { } first)
+                body["tool_choice"] = new JsonObject { ["type"] = "function", ["function"] = new JsonObject { ["name"] = first.Name } };
             if (!offered || setup.Provider.SchemaWithTools)
             {
                 var format = new JsonObject { ["name"] = "answer", ["schema"] = shape.DeepClone() };

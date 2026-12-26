@@ -3,11 +3,15 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Seo.Api.Auth;
 using Seo.Api.Core;
 using Seo.Api.Crawl;
+using Seo.Api.Data;
+using Seo.Api.Features;
 using Seo.Api.Integrations;
 using Seo.Api.Providers;
 
@@ -156,6 +160,57 @@ public class AiModelTests(App app) : IClassFixture<App>
 
         await Router(fake, Settings("chithii")).Chat(Hello(), "x");
         Assert.Equal(2500, (int)fake.Got[^1].Body!["max_tokens"]!);
+    }
+
+    [Fact]
+    public async Task Chithii_ai_is_made_to_start_with_the_tool_an_answer_needs()
+    {
+        await using var fake = await Fake.Start();
+        var turn = 0;
+        fake.Answer = asked => asked.Path.EndsWith("/models") ? new(200, """{"data":[{"id":"loaded-model"}]}""")
+            : ++turn == 1 ? new(200, """{"choices":[{"message":{"role":"assistant","content":null,"tool_calls":[""" + Call + "]}}]}") : Said("""{"name":"Acme","tags":["a"]}""");
+        ModelTool[] needed = [Tools[0] with { First = true }];
+        Assert.NotNull(await Router(fake, Settings("chithii")).Ask<Answered>("x", "s", new { }, Wanted, "high", 500, default, needed));
+        var asked = fake.Got.Where(g => g.Body is not null).Select(g => g.Body!).ToList();
+        Assert.Equal((2, needed[0].Name), (asked.Count, (string)asked[0]["tool_choice"]!["function"]!["name"]!));
+        Assert.NotNull(asked[1]["tools"]);
+        Assert.Null(asked[1]["tool_choice"]);
+
+        await Router(fake, Settings("gemini")).Ask<Answered>("x", "s", new { }, Wanted, "high", 500, default, needed);
+        Assert.Null(fake.Got[^1].Body!["tool_choice"]);
+    }
+
+    [Fact]
+    public async Task Chithii_ai_gets_the_facts_in_the_chat_instead_of_tools()
+    {
+        await using var fake = await Fake.Start();
+        fake.Answer = asked => asked.Path.EndsWith("/models") ? new(200, """{"data":[{"id":"loaded-model"}]}""") : Events("""{"choices":[{"delta":{"content":"Fix the titles."}}]}""");
+        var db = app.Get<SeoDb>();
+        var project = await db.Projects.SingleAsync(p => p.Id == app.ProjectId);
+        var member = await db.Members.SingleAsync(m => m.OrganizationId == project.OrganizationId);
+        var audit = new Seo.Api.Data.Entities.Audit { Id = Guid.NewGuid().ToString(), ProjectId = project.Id, StartedByUserId = member.UserId, StartUrl = "https://acme.test/", Status = "completed", StartedAt = Clock.NowIso() };
+        var page = new Seo.Api.Data.Entities.AuditPage { Id = Guid.NewGuid().ToString(), AuditId = audit.Id, Url = "https://acme.test/no-title" };
+        db.Audits.Add(audit);
+        db.AuditPages.Add(page);
+        db.AuditIssues.Add(new() { Id = Guid.NewGuid().ToString(), AuditId = audit.Id, PageId = page.Id, PageUrl = page.Url, IssueType = "missing-title", Severity = "critical" });
+        await db.SaveChangesAsync();
+
+        async Task<(string Answer, JsonNode Body)> Ask(string question)
+        {
+            var turn = new Agent.Turn { Id = Guid.NewGuid().ToString(), Position = 0, UpdatedAt = Clock.NowIso(), Question = question };
+            var run = ActivatorUtilities.CreateInstance<AgentRun>(app.Services.CreateScope().ServiceProvider, Router(fake, Settings("chithii")));
+            await run.Answer(new Ctx(member.UserId, "owner@acme.test", project.OrganizationId, "owner", project), turn, null, [], null, "http://localhost", _ => { }, () => Task.FromResult(true), default);
+            return (turn.Answer, fake.Got[^1].Body!);
+        }
+
+        var (answer, body) = await Ask("What should I fix first?");
+        Assert.Equal("Fix the titles.", answer);
+        Assert.Null(body["tools"]);
+        var facts = (string)body["messages"]![0]!["content"]!;
+        Assert.Contains("missing-title", facts);
+        Assert.Contains("https://acme.test/no-title", facts);
+        Assert.Contains("in English", (string)body["messages"]![1]!["content"]!);
+        Assert.Contains("in Bangla.", (string)(await Ask("আগে কী ঠিক করব?")).Body["messages"]![1]!["content"]!);
     }
 
     [Theory]
