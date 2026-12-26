@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
 using Seo.Api.Alerts;
 using Seo.Api.Core;
@@ -12,7 +13,7 @@ public class AutopilotState(SeoDb db, AlertSender alerts)
 {
     public record Row(string ProjectId, string ProfileJson, bool CustomersOn, bool SeoOn, bool AskCustomers, bool AskSeo, bool AskArticles, DateTime? ApprovedAt, DateTime? PausedAt, string? PausedBy, string? PauseReason)
     {
-        public Profile Profile => Json.Read<Profile>(ProfileJson) ?? new();
+        [NotMapped] public Profile Profile => Json.Read<Profile>(ProfileJson) ?? new();
         public bool On(Half half) => PausedAt is null && (half == Half.Customers ? CustomersOn : half == Half.Seo && SeoOn);
     }
 
