@@ -36,7 +36,9 @@ public class OutreachJobs(SeoDb db, AutopilotState state, Outreach outreach, Rep
             try
             {
                 CostScope.Current = AutopilotState.Scope(project);
-                if (read.Add(project.OrganizationId)) await replies.Read(project);
+                // Once per team, and counted only when it worked: nothing is answered without having read first.
+                if (!read.Contains(project.OrganizationId)) await replies.Read(project);
+                read.Add(project.OrganizationId);
                 await replies.Process(project);
                 await replies.Forms(project);
                 await replies.SendAnswers(project);
