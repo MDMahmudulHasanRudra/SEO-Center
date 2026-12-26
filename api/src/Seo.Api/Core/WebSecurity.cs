@@ -27,6 +27,7 @@ public static class WebSecurity
         "ai-visibility/start", "ai-visibility/run", "audit/startAudit", "speed/run", "rank-tracking/triggerRankCheck", "freeRanks/checkLive", "freeRanks/refresh",
         "nearby/findPlaces", "local-seo/startLocalCheck", "local-seo/lookupLocalBusiness", "integrations/test", "integrations/save", "integrations/quick", "integrations/speedSignIn", "indexnow/submit", "alerts/test",
         "organization/sendTeamInvitation",
+        "site/wordpress", "site/github", "site/check",
     ];
 
     public static void AddWebSecurity(this WebApplicationBuilder builder)

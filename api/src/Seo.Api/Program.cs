@@ -58,6 +58,8 @@ builder.Services.AddScoped<Seo.Api.Providers.Posthog>();
 builder.Services.AddScoped<Seo.Api.Providers.Umami>();
 builder.Services.AddScoped<Seo.Api.Providers.Plausible>();
 builder.Services.AddHttpClient("google", c => c.Timeout = TimeSpan.FromSeconds(60));
+builder.Services.AddScoped<Seo.Api.Autopilot.ISiteWriter>(s => s.GetRequiredService<Seo.Api.Autopilot.SiteWriter>());
+builder.Services.AddHttpClient("github", c => c.Timeout = TimeSpan.FromSeconds(40));
 builder.Services.AddSingleton<FileStore>();
 builder.Services.AddSingleton<Secrets>();
 builder.Services.AddSingleton<Seo.Api.Crawl.PublicWeb>();
