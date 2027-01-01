@@ -31,7 +31,7 @@ services:
       Chithii__HomeCustomerId: ${CHITHII_HOME_CUSTOMER_ID:-}
     volumes: ["seo_keys:/keys"]
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: seo

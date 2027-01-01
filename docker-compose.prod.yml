@@ -33,7 +33,7 @@ services:
     volumes: ["seo_keys:/keys"]
 
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # No ports: only the app can reach the database.
     environment:
